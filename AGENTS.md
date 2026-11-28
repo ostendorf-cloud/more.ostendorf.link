@@ -1,0 +1,83 @@
+# more.ostendorf.link
+
+The link page of Simon Ostendorf: two groups of links, event technology and development, and a
+download of the contact data as a VCF 3.0 file.
+
+The global baseline already applies here and is not repeated below. The design is in
+`docs/concepts/link-page.md` and ADR 0001 in `docs/adr`, both with open questions for the owner.
+
+## Layout
+
+- `cmd/website` wires the service: config, construction and shutdown. `embed.go` embeds `dist/`,
+  the built SPA and the prerendered pages, written by `task web:build` and `task prerender`.
+  `contact.go` holds the VCF contact data. `build_test.go` reads the real built output.
+- `internal/server` builds the handler. An outer mux serves `GET /contact.vcf` and passes the
+  rest to govue's `frontend` package, which also registers the legal routes and the admin listener.
+- `internal/vcf` encodes a contact as a VCF 3.0 file. `internal/config` loads and validates the
+  environment once, aggregated into one error. `internal/embedfs` fails the start when the built
+  frontend is missing.
+- `web/` is the Vue SPA on govue's Vue package, a pnpm git dependency.
+  `web/src/data/links.ts` is the link list. `web/src/legal` holds the legal texts in both
+  languages and `operator.ts` holds the operator facts. `web/src/theme/link.css` is generated.
+- `charts/more-ostendorf-link` is the Helm chart. `Dockerfile` and `docker-compose.yaml` build
+  and run the one binary. `scripts/smoke-test-image.sh` starts a built image and asserts the
+  public and the admin listener, and the `docker-build` job runs it.
+
+## A build needs the frontend first
+
+`cmd/website` cannot compile against an empty `dist/`, because `go:embed` fails on a pattern
+without a file. `dist/` is gitignored. `task build` and `task test:go` declare the frontend as a
+dependency. A bare `go build ./cmd/website` fails on a fresh checkout.
+
+## The contact data lives in two places
+
+- The VCF phone, email and website live in `cmd/website/contact.go`.
+- The phone number is also in `web/src/data/links.ts`. `contact_test.go` compares the two.
+- The email and the website in the VCF are the development ones. Which ones the owner wants
+  is an open question in the concept doc.
+
+## The theme is generated
+
+`web/src/theme/link.css` comes from the two seeds in `web/src/theme/seeds.json`. Never edit the
+CSS by hand. govue's consumer package does not ship the generator, so run it from the module
+cache of the pinned govue version, with Node from `mise`:
+
+```sh
+node "$(go list -m -f '{{.Dir}}' github.com/ostendorf-cloud/govue)/web/scripts/generate-theme.ts" \
+  --config web/src/theme/seeds.json --out web/src/theme/link.css
+```
+
+The seeds and the favicon artwork are placeholders until the owner decides.
+
+## The legal texts follow the site
+
+The imprint and privacy texts in `web/src/legal` describe what the site really does: server side
+Umami counting, the application log and the ingress log. Change them in the same pull request
+as any feature that changes what is collected. The owner reviews every text. They are not legal
+advice. The imprint has no dispute resolution section. There is no terms page, so `/terms` and
+`/agb` answer 404, and `task prerender` ends with `govue-check-legal`.
+
+## govue's two halves move together
+
+`go.mod` and `web/package.json` must name the same govue tag. `renovate.json` groups both as
+`govue`, with a regex manager for the `&path:/web` specifier that Renovate's npm manager skips.
+The group's `constraints.pnpm` equals the pin in `mise.toml`: move both together.
+
+## Verify before committing
+
+```sh
+task check
+```
+
+`task --list` shows the individual targets, including the small ones `task check` aggregates.
+
+## Deviations
+
+- `LICENSE` is proprietary, all rights reserved, not the baseline's Apache-2.0. This is one
+  person's own site, like the sibling sites. `NOTICE` records what `LICENSE` does not cover.
+  The owner still confirms this, see the open questions in the concept doc.
+- `helm-unittest` is pinned in `mise.toml` through mise's generic `github:` backend, because it
+  is not in the mise registry, and a `postinstall` hook copies it. `task test:helm` builds its
+  own plugin directory, because the hook runs only on a fresh install.
+- No `internal/depsync` check of the govue version and no pnpm drift tests, unlike the sibling
+  sites. Renovate's group keeps the two halves together.

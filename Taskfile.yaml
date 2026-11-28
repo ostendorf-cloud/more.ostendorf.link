@@ -1,0 +1,256 @@
+version: "3"
+
+tasks:
+  setup:
+    desc: Install the pinned toolchain
+    cmds:
+      - mise trust
+      - mise install
+
+  lint:fmt:
+    desc: Go format check through golangci-lint
+    cmds:
+      - golangci-lint fmt --diff
+
+  lint:golangci-config:
+    desc: golangci-lint configuration check
+    cmds:
+      - golangci-lint config verify
+
+  # Both targets typecheck cmd/website, whose go:embed pattern fails on an empty
+  # dist/, so the frontend has to exist before either one runs. prerender pulls in
+  # web:build itself. Listing both here would start two vite builds at once, and
+  # vite refuses a second build process for the same project.
+  lint:vet:
+    desc: Go vet
+    deps: [prerender]
+    cmds:
+      - go vet ./...
+
+  lint:golangci:
+    desc: golangci-lint run
+    deps: [prerender]
+    cmds:
+      - golangci-lint run ./...
+
+  lint:markdown:
+    desc: Markdown lint
+    cmds:
+      - markdownlint-cli2 "**/*.md"
+
+  lint:yaml:
+    desc: YAML lint
+    cmds:
+      - yamllint .
+
+  lint:actions:
+    desc: GitHub Actions workflow lint
+    cmds:
+      - actionlint
+
+  lint:secrets:
+    desc: Secret scan over the git history
+    cmds:
+      - gitleaks git --no-banner --redact
+
+  lint:docker:
+    desc: Dockerfile lint
+    cmds:
+      - hadolint Dockerfile
+
+  lint:shell:
+    desc: Shell lint and format check over scripts/
+    cmds:
+      - shellcheck scripts/*.sh
+      - shfmt --diff --indent 2 --case-indent scripts/*.sh
+
+  lint:helm:
+    desc: Helm chart lint
+    vars:
+      INGRESS_SET1: config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
+      INGRESS_SET2: ingress.hosts[0].host=more.ostendorf.link
+      INGRESS_SET3: ingress.hosts[0].paths[0].path=/,ingress.hosts[0].paths[0].pathType=Prefix
+      HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
+      HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
+    cmds:
+      - helm lint charts/more-ostendorf-link
+      - >-
+        helm lint charts/more-ostendorf-link
+        --set {{.INGRESS_SET1}},{{.INGRESS_SET2}},{{.INGRESS_SET3}}
+      - >-
+        helm lint charts/more-ostendorf-link
+        --set {{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
+
+  # kubeconform's default schema location carries no Gateway API schemas. A second
+  # -schema-location, after the default one, adds the community CRDs-catalog
+  # (https://github.com/datreeio/CRDs-catalog): kubeconform tries each location in
+  # order and falls through to the next on a miss, so every other, non-CRD kind still
+  # resolves against the default location first.
+  validate:kubeconform:
+    desc: Schema validation of the rendered Helm chart
+    vars:
+      INGRESS_SET1: config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
+      INGRESS_SET2: ingress.hosts[0].host=more.ostendorf.link
+      INGRESS_SET3: ingress.hosts[0].paths[0].path=/,ingress.hosts[0].paths[0].pathType=Prefix
+      HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
+      HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
+      # --set splits a key at every dot, and the backslash escape does not survive the
+      # Task shell, so the label key kubernetes.io/metadata.name would become a nested
+      # object. --set-json keeps it one key.
+      NETPOL_SET1: networkPolicy.enabled=true
+      NETPOL_JSON: 'networkPolicy.ingressController.namespaceSelector={"kubernetes.io/metadata.name":"ingress-nginx"}'
+      NETPOL_SET2: config.umami.url=https://umami.example.test,config.umami.websiteId=0a1b2c3d-0000-4000-8000-000000000001,networkPolicy.umami.cidr=203.0.113.10/32
+      GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
+      GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
+    cmds:
+      - >-
+        helm template charts/more-ostendorf-link
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/more-ostendorf-link
+        --set {{.INGRESS_SET1}},{{.INGRESS_SET2}},{{.INGRESS_SET3}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/more-ostendorf-link
+        --set {{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+      - >-
+        helm template charts/more-ostendorf-link
+        --set {{.NETPOL_SET1}},{{.NETPOL_SET2}}
+        --set-json '{{.NETPOL_JSON}}'
+        | kubeconform -strict -summary -schema-location default
+        -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
+
+  # helm-unittest is a Helm plugin, and helm only finds a plugin inside HELM_PLUGINS.
+  # The mise entry's postinstall copies it into helm's own plugin directory, but that
+  # hook runs only on a fresh install: a cached tool skips it. This builds a plugin
+  # directory holding exactly one entry, pointing at whatever mise resolved, so the
+  # target no longer depends on the hook having run.
+  helm:plugins:
+    desc: Link helm-unittest into a plugin directory helm can read
+    internal: true
+    run: once
+    cmds:
+      - rm -rf .task/helm-plugins
+      - mkdir -p .task/helm-plugins
+      - ln -s "$(mise where 'github:helm-unittest/helm-unittest')" .task/helm-plugins/unittest
+
+  test:helm:
+    desc: Helm chart unit tests
+    deps: [helm:plugins]
+    env:
+      HELM_PLUGINS: .task/helm-plugins
+    cmds:
+      - helm unittest charts/more-ostendorf-link
+
+  build:
+    desc: Compile the website binary
+    deps: [prerender]
+    cmds:
+      - go build -o bin/website ./cmd/website
+
+  test:go:
+    desc: Go test, including the tests against the real prerendered build
+    deps: [prerender]
+    cmds:
+      - go test -race -count=1 ./...
+
+  web:deps:
+    desc: Install the web/ dependencies
+    dir: web
+    run: once
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  web:lint:
+    desc: ESLint over the web/ package
+    dir: web
+    deps: [web:deps]
+    cmds:
+      - pnpm run lint
+
+  web:format:
+    desc: Prettier format check over the web/ package
+    dir: web
+    deps: [web:deps]
+    cmds:
+      - pnpm run format:check
+
+  web:types:
+    desc: TypeScript and template typecheck of the web/ package
+    dir: web
+    deps: [web:deps]
+    cmds:
+      - pnpm run typecheck
+
+  web:test:
+    desc: Vitest suite of the web/ package
+    dir: web
+    deps: [web:deps]
+    cmds:
+      - pnpm run test
+
+  web:build:
+    desc: Build the SPA bundle into cmd/website/dist
+    dir: web
+    run: once
+    deps: [web:deps]
+    cmds:
+      - pnpm run build
+
+  web:fmt:
+    desc: Format the web/ package
+    dir: web
+    deps: [web:deps]
+    cmds:
+      - pnpm run format
+
+  # The prerender script already chains govue's legal check: imprint and privacy
+  # in both languages, listed in the sitemap, and linked from every prerendered
+  # page. So every job that needs the prerendered output also runs it.
+  prerender:
+    desc: Render every page to static HTML into cmd/website/dist, then check the legal pages
+    dir: web
+    run: once
+    deps: [web:build]
+    cmds:
+      - pnpm run prerender
+
+  favicon:generate:
+    desc: Render the two favicon PNG files from web/public/favicon.svg
+    cmds:
+      - magick -background none -density 384 web/public/favicon.svg -resize 32x32 web/public/favicon-32x32.png
+      - magick -background none -density 1152 web/public/favicon.svg -resize 180x180 web/public/apple-touch-icon.png
+
+  check:
+    desc: Every check, one after another
+    cmds:
+      - task: lint:fmt
+      - task: lint:golangci-config
+      - task: lint:vet
+      - task: lint:golangci
+      - task: lint:markdown
+      - task: lint:yaml
+      - task: lint:actions
+      - task: lint:secrets
+      - task: lint:docker
+      - task: lint:shell
+      - task: lint:helm
+      - task: validate:kubeconform
+      - task: test:helm
+      - task: web:lint
+      - task: web:format
+      - task: web:types
+      - task: web:test
+      - task: web:build
+      - task: prerender
+      - task: build
+      - task: test:go
+
+  fmt:
+    desc: Format Go code
+    cmds:
+      - golangci-lint fmt

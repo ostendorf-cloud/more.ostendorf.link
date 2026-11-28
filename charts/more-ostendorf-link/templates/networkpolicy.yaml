@@ -1,0 +1,82 @@
+{{- if .Values.networkPolicy.enabled -}}
+{{- $np := .Values.networkPolicy -}}
+{{- $ic := $np.ingressController | default dict -}}
+{{- if not $ic.namespaceSelector -}}
+{{- fail "networkPolicy.ingressController.namespaceSelector is required when networkPolicy.enabled is true: it names the namespace of the ingress controller or Gateway that may reach the http port. There is no default, since none could fit every cluster." -}}
+{{- end -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "more-ostendorf-link.fullname" . }}
+  labels:
+    {{- include "more-ostendorf-link.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "more-ostendorf-link.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # The http port from the ingress controller or Gateway only, named by
+    # networkPolicy.ingressController, which is required: no default could
+    # fit every cluster.
+    #
+    # No rule admits kubelet probe traffic, and none is needed: the
+    # Kubernetes documentation states that traffic to and from the node a
+    # pod runs on is always allowed, which covers the kubelet's probes.
+    - from:
+        - {{- include "more-ostendorf-link.networkPolicy.peer" (dict "namespaceSelector" $ic.namespaceSelector "podSelector" $ic.podSelector) | nindent 10 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.port }}
+    {{- if or ($np.metrics).namespaceSelector ($np.metrics).podSelector }}
+    # The admin port (health, readiness, metrics) from the metrics scraper
+    # only, named by networkPolicy.metrics. Left empty, no rule exists and
+    # nothing but the node's own probes reaches the admin port.
+    - from:
+        - {{- include "more-ostendorf-link.networkPolicy.peer" (dict "namespaceSelector" $np.metrics.namespaceSelector "podSelector" $np.metrics.podSelector) | nindent 10 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.adminPort }}
+    {{- end }}
+    {{- if .Values.config.umami.url }}
+  egress:
+    # Page view counting reports every counted page to Umami from the
+    # server, so the two egress rules below exist, only while
+    # config.umami.url is set. Without it the page resolves and reaches
+    # nothing: no egress rule renders, and Egress in policyTypes denies all
+    # egress.
+    #
+    # DNS, so the Umami host resolves, scoped to networkPolicy.dns. Null both
+    # selectors for a rule that is scoped by port only.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+      {{- $dns := $np.dns | default dict }}
+      {{- if or $dns.namespaceSelector $dns.podSelector }}
+      to:
+        - {{- include "more-ostendorf-link.networkPolicy.peer" (dict "namespaceSelector" $dns.namespaceSelector "podSelector" $dns.podSelector) | nindent 10 }}
+      {{- end }}
+    # Umami itself. Its destination is networkPolicy.umami, required then: a
+    # Umami outside the cluster is an address, one inside it is a selector,
+    # and this chart cannot derive either from the URL.
+    {{- $umami := $np.umami | default dict }}
+    {{- if not (or $umami.cidr $umami.namespaceSelector $umami.podSelector) }}
+    {{ fail "networkPolicy.umami needs a cidr, a namespaceSelector or a podSelector when networkPolicy.enabled and config.umami.url are set: the page views would be dropped without an egress rule for Umami." }}
+    {{- end }}
+    - ports:
+        - protocol: TCP
+          port: {{ $umami.port }}
+      to:
+        {{- if $umami.cidr }}
+        - ipBlock:
+            cidr: {{ $umami.cidr | quote }}
+        {{- end }}
+        {{- if or $umami.namespaceSelector $umami.podSelector }}
+        - {{- include "more-ostendorf-link.networkPolicy.peer" (dict "namespaceSelector" $umami.namespaceSelector "podSelector" $umami.podSelector) | nindent 10 }}
+        {{- end }}
+    {{- end }}
+{{- end -}}

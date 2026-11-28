@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "more-ostendorf-link.fullname" . }}
+  labels:
+    {{- include "more-ostendorf-link.labels" . | nindent 4 }}
+spec:
+  {{/*
+  Ingress and httpRoute are mutually exclusive: both pick an external route
+  for the same hostname, and only one may be the front door. The guard lives
+  here, not in the two routing templates, because this template always
+  renders: a single check fires exactly once however Helm orders the files.
+  */}}
+  {{- if and .Values.ingress.enabled .Values.httpRoute.enabled }}
+  {{ fail "ingress.enabled and httpRoute.enabled cannot both be true: pick one external route and turn the other off." }}
+  {{- end }}
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "more-ostendorf-link.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "more-ostendorf-link.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "more-ostendorf-link.serviceAccountName" . }}
+      # This application makes no Kubernetes API calls of its own. Set on the
+      # pod too, not only the ServiceAccount, so the pod spec never wins with
+      # a mounted token.
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+            - name: admin
+              containerPort: {{ .Values.service.adminPort }}
+              protocol: TCP
+          env:
+            - name: LISTEN_ADDR
+              value: {{ printf ":%d" (int .Values.service.port) | quote }}
+            - name: ADMIN_ADDR
+              value: {{ printf ":%d" (int .Values.service.adminPort) | quote }}
+            {{- with .Values.config.siteUrl }}
+            - name: SITE_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.config.logLevel }}
+            - name: LOG_LEVEL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.config.trustedProxyCidrs }}
+            - name: TRUSTED_PROXIES
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.config.umami.url }}
+            - name: UMAMI_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.config.umami.websiteId }}
+            - name: UMAMI_WEBSITE_ID
+              value: {{ . | quote }}
+            {{- end }}
+          {{- if .Values.startupProbe.enabled }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+            initialDelaySeconds: {{ .Values.startupProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.startupProbe.periodSeconds }}
+            failureThreshold: {{ .Values.startupProbe.failureThreshold }}
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: admin
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

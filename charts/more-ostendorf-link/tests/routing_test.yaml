@@ -1,0 +1,91 @@
+suite: external routing
+templates:
+  - templates/deployment.yaml
+  - templates/ingress.yaml
+  - templates/httproute.yaml
+tests:
+  - it: renders an Ingress and no HTTPRoute when only ingress is enabled
+    set:
+      ingress:
+        enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: templates/ingress.yaml
+      - isKind:
+          of: Ingress
+        template: templates/ingress.yaml
+      - equal:
+          path: spec.rules[0].host
+          value: more.ostendorf.link
+        template: templates/ingress.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/httproute.yaml
+
+  - it: renders an HTTPRoute and no Ingress when only httpRoute is enabled
+    set:
+      httpRoute:
+        enabled: true
+        hostnames:
+          - more.ostendorf.link
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: templates/httproute.yaml
+      - isKind:
+          of: HTTPRoute
+        template: templates/httproute.yaml
+      - equal:
+          path: spec.parentRefs[0].name
+          value: shared-gateway
+        template: templates/httproute.yaml
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 8080
+        template: templates/httproute.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/ingress.yaml
+
+  - it: fails the render when both ingress and httpRoute are enabled
+    template: templates/deployment.yaml
+    set:
+      ingress:
+        enabled: true
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            ingress.enabled and httpRoute.enabled cannot both be true: pick one external
+            route and turn the other off.
+
+  - it: fails the render when the HTTPRoute names no Gateway
+    template: templates/httproute.yaml
+    set:
+      httpRoute:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: httpRoute.parentRefs.name is required when httpRoute.enabled is true
+
+  - it: fails the render when the HTTPRoute names no Gateway namespace
+    template: templates/httproute.yaml
+    set:
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            httpRoute.parentRefs.namespace is required when httpRoute.enabled is true: the
+            Gateway this HTTPRoute attaches to usually lives in a different namespace than
+            this release

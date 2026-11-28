@@ -1,0 +1,5 @@
+dist/
+node_modules/
+.prerender-ssr/
+pnpm-lock.yaml
+src/theme/link.css
