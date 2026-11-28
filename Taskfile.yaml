@@ -94,7 +94,11 @@ tasks:
       INGRESS_SET3: ingress.hosts[0].paths[0].path=/,ingress.hosts[0].paths[0].pathType=Prefix
       HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
-      NETPOL_SET1: networkPolicy.enabled=true,networkPolicy.ingressController.namespaceSelector.kubernetes\.io/metadata\.name=ingress-nginx
+      # --set splits a key at every dot, and the backslash escape does not survive the
+      # Task shell, so the label key kubernetes.io/metadata.name would become a nested
+      # object. --set-json keeps it one key.
+      NETPOL_SET1: networkPolicy.enabled=true
+      NETPOL_JSON: 'networkPolicy.ingressController.namespaceSelector={"kubernetes.io/metadata.name":"ingress-nginx"}'
       NETPOL_SET2: config.umami.url=https://umami.example.test,config.umami.websiteId=0a1b2c3d-0000-4000-8000-000000000001,networkPolicy.umami.cidr=203.0.113.10/32
       GATEWAY_API_SCHEMA_1: 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{"{{"}}.Group{{"}}"}}'
       GATEWAY_API_SCHEMA_2: '/{{"{{"}}.ResourceKind{{"}}"}}_{{"{{"}}.ResourceAPIVersion{{"}}"}}.json'
@@ -116,6 +120,7 @@ tasks:
       - >-
         helm template charts/more-ostendorf-link
         --set {{.NETPOL_SET1}},{{.NETPOL_SET2}}
+        --set-json '{{.NETPOL_JSON}}'
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
 
