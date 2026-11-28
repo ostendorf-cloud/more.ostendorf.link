@@ -1,0 +1,22 @@
+{
+  // .task holds Task's scratch output, including the helm-unittest plugin
+  // `task test:helm` symlinks in. Its own README is not ours to lint.
+  // .claude/worktrees holds other parallel checkouts of this repository.
+  "ignores": [
+    "**/node_modules/**",
+    "**/CHANGELOG.md",
+    "CLAUDE.md",
+    ".task/**",
+    ".claude/worktrees/**"
+  ],
+  "config": {
+    "MD013": {
+      "line_length": 100,
+      "tables": false,
+      "code_blocks": false
+    },
+    "MD041": {
+      "front_matter_title": "^\\s*(title|name)\\s*[:=]"
+    }
+  }
+}

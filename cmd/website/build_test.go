@@ -135,6 +135,33 @@ func TestImprintHasNoDisputeResolution(t *testing.T) {
 	}
 }
 
+// TestStatusesOfTheSmokeTest pins the statuses scripts/smoke-test-image.sh asserts against
+// the running image, so the script and the server cannot drift apart unseen.
+func TestStatusesOfTheSmokeTest(t *testing.T) {
+	h := newTestHandler(t)
+	for _, tt := range []struct {
+		path string
+		want int
+	}{
+		{"/", http.StatusFound},
+		{"/de/", http.StatusOK},
+		{"/en/", http.StatusOK},
+		{"/en/imprint", http.StatusOK},
+		{"/de/privacy", http.StatusOK},
+		{"/imprint", http.StatusFound},
+		{"/contact.vcf", http.StatusOK},
+		{"/nowhere", http.StatusNotFound},
+		{"/index.html", http.StatusNotFound},
+		{"/metrics", http.StatusNotFound},
+	} {
+		t.Run(tt.path, func(t *testing.T) {
+			if rec := get(t, h, tt.path, ""); rec.Code != tt.want {
+				t.Errorf("status = %d, want %d", rec.Code, tt.want)
+			}
+		})
+	}
+}
+
 func TestContactDownload(t *testing.T) {
 	h := newTestHandler(t)
 	rec := get(t, h, "/contact.vcf", "")

@@ -1,0 +1,20 @@
+extends: default
+
+ignore:
+  - web/node_modules/
+  - web/pnpm-lock.yaml
+  # Helm template files use Go template syntax ({{ }}), which is not valid
+  # plain YAML. values.yaml, Chart.yaml and values.schema.json stay linted.
+  - charts/*/templates/
+  # The generated task scratch directory and other parallel checkouts of this
+  # repository, never this repository's own files.
+  - .task/
+  - .claude/worktrees/
+
+rules:
+  line-length:
+    # The kubeconform task keeps each helm --set list on one line.
+    max: 170
+  document-start: disable
+  truthy:
+    allowed-values: ["true", "false", "on"]
