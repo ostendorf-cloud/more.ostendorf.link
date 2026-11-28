@@ -1,0 +1,8 @@
+/*
+ * The token contract plus this site's own generated theme. Tailwind does not scan a git
+ * dependency's sources by default, so @source points it at govue's component files.
+ */
+@import '@ostendorf-cloud/govue/styles.css';
+@import './theme/link.css';
+
+@source '../node_modules/@ostendorf-cloud/govue/src';

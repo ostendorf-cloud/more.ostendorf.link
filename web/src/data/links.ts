@@ -5,14 +5,7 @@
  */
 
 export type IconName =
-  | 'instagram'
-  | 'facebook'
-  | 'whatsapp'
-  | 'website'
-  | 'email'
-  | 'phone'
-  | 'github'
-  | 'linkedin'
+  'instagram' | 'facebook' | 'whatsapp' | 'website' | 'email' | 'phone' | 'github' | 'linkedin'
 
 /** The kind of a link without a brand name: its label is a translated word. */
 export type LinkKind = 'website' | 'email' | 'phone'

@@ -19,10 +19,11 @@ import (
 )
 
 // The browser bar colours, the two ends of the theme's --color-bg: light first, dark
-// second. govue writes one theme-color tag per mode from them.
+// second. govue writes one theme-color tag per mode from them. contact_test.go compares them
+// with web/src/theme/link.css, so a new theme cannot leave them behind.
 const (
-	themeColorLight = "#ffffff"
-	themeColorDark  = "#0f1115"
+	themeColorLight = "#cdd1d9"
+	themeColorDark  = "#04060a"
 )
 
 // maxRateLimitKeys bounds the client addresses the rate limiter tracks, the bound govue's
