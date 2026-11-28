@@ -21,7 +21,7 @@ describe('link groups', () => {
     expect(hrefs('event')).toEqual([
       'https://instagram.com/simonostendorf.vtech',
       'https://facebook.com/simonostendorf.vtech/',
-      'https://wa.me/15730971784',
+      'https://wa.me/4915730971784',
       'https://www.simon-ostendorf.de',
       'mailto:info@simon-ostendorf.de',
       'tel:+4915730971784',
@@ -44,6 +44,15 @@ describe('link groups', () => {
       expect(link.href).not.toContain('simon-ostendorf.de')
       expect(link.handle).not.toContain('simon-ostendorf.de')
     }
+  })
+
+  it('links WhatsApp to the digits of the tel number, country code included', () => {
+    const digits = (value: string) => value.replace(/\D/g, '')
+    const whatsapp = linksOf('event').find((l) => l.id === 'event-whatsapp')
+    const phone = linksOf('event').find((l) => l.id === 'event-phone')
+    if (whatsapp === undefined || phone === undefined) throw new Error('missing link')
+    expect(phone.href).toMatch(/^tel:\+\d+$/)
+    expect(whatsapp.href).toBe(`https://wa.me/${digits(phone.href)}`)
   })
 
   it('gives every link a unique id', () => {

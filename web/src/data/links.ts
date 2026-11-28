@@ -53,7 +53,7 @@ export const groups: readonly LinkGroup[] = [
         icon: 'whatsapp',
         label: 'WhatsApp',
         handle: PHONE_DISPLAY,
-        href: 'https://wa.me/15730971784',
+        href: 'https://wa.me/4915730971784',
       },
       {
         id: 'event-website',
