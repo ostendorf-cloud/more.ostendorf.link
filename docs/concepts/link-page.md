@@ -50,7 +50,8 @@
 
 ## Open questions
 
-- Which email and website does the VCF carry? Proposal: `simon@ostendorf.dev` and `https://ostendorf.dev`. Owner decides.
+- Which email and website does the VCF carry?
+  Proposal: `simon@ostendorf.dev` and `https://ostendorf.dev`. Owner decides.
 - Is the page bilingual, or English only like ostendorf.dev? The build assumes German and English.
 - Which license applies? The siblings are proprietary. The baseline default is Apache-2.0. Owner decides.
 - Which email do the legal pages name as the contact? The build assumes `simon@ostendorf.dev`.

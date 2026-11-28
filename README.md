@@ -1,5 +1,86 @@
 # more.ostendorf.link
 
-Link overview page for Simon Ostendorf with two groups, event technology and development, and a download of the contact data as a VCF file.
+The link page of Simon Ostendorf with a download of the contact data.
 
-The page is not built yet. The work is tracked in issue 1.
+## What it does
+
+A Go service serves a Vue 3 single page application built on the organisation's own `govue`
+framework. The page lists links in two groups, event technology and development. Each link has
+an icon and a handle line. A button downloads a VCF 3.0 contact card with name, phone, email and
+website. The site has its own imprint and privacy pages in German and English, light and dark
+mode, and a footer on every page.
+
+The design and its open questions are in `docs/concepts/link-page.md` and
+`docs/adr/0001-serve-the-link-page-and-vcf-from-one-go-binary.md`.
+
+## Install
+
+```sh
+task setup
+```
+
+Installs the pinned toolchain (Go, Node, pnpm and the lint and release tooling) through `mise`.
+
+## Use
+
+```sh
+task web:build   # builds the SPA into cmd/website/dist
+task prerender   # renders every page to static HTML and checks the legal pages
+task build       # compiles the website binary into bin/website
+bin/website
+```
+
+The public listener answers on `:8080`. The contact card is `GET /contact.vcf`, served as
+`text/vcard` with the file name `simon-ostendorf.vcf`. `/healthz`, `/readyz` and `/metrics` answer
+on a second, administrative listener at `:8081`, never on the public one. Plain HTTP on a local
+run needs `ALLOW_PLAIN_HTTP=true`, which drops the HSTS header.
+
+## Configuration
+
+`.env.example` lists the variables. All are optional and none is a secret.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `LISTEN_ADDR` | Address of the public listener | `:8080` |
+| `ADMIN_ADDR` | Address of the admin listener | `:8081` |
+| `SITE_URL` | Public origin for canonical links, `robots.txt` and the sitemap | `https://more.ostendorf.link` |
+| `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
+| `RATE_LIMIT_BURST` | Requests a client may burst | `120` |
+| `RATE_LIMIT_PER` | Window of the rate limit | `1m` |
+| `ALLOW_PLAIN_HTTP` | Drops the HSTS header for a local run | `false` |
+| `TRUSTED_PROXIES` | CIDRs of the proxies in front, whose `X-Forwarded-For` is believed | empty |
+| `UMAMI_URL` | Base URL of Umami, with `UMAMI_WEBSITE_ID` turns on server side counting | empty |
+| `UMAMI_WEBSITE_ID` | Website UUID in Umami, both or neither | empty |
+
+## Container
+
+```sh
+docker compose up --build
+```
+
+Builds the multi-stage `Dockerfile` (frontend, static Go binary, then a non-root distroless
+runtime stage) and serves the page at `http://localhost:8080`. `docker-compose.yaml` is for local
+development only. See `charts/more-ostendorf-link/README.md` for a cluster installation.
+
+`scripts/smoke-test-image.sh <image-ref>` starts a built image and asserts the admin and the
+public listener, the contact card headers and the legal redirects. The `docker-build` job in
+`.github/workflows/checks.yaml` runs it on `linux/amd64` and `linux/arm64`.
+
+## Development
+
+```sh
+task setup
+task check
+```
+
+`task check` runs every lint, build and test target one after another. `task --list` shows them
+individually. `task build` and `task test:go` build the frontend first. A bare
+`go build ./cmd/website` on a fresh checkout fails, because `dist/` is empty.
+
+Releases are driven by [release-me](https://github.com/ostendorf-cloud/release-me). Conventional
+Commits decide the version, and merging the release pull request it maintains cuts the release.
+`CHANGELOG.md` is generated, never hand edited.
+
+## License
+
+Proprietary, all rights reserved. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
