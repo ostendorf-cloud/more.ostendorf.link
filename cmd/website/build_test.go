@@ -1,0 +1,153 @@
+package main
+
+import (
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/ostendorf-cloud/more.ostendorf.link/internal/config"
+	"github.com/ostendorf-cloud/more.ostendorf.link/internal/embedfs"
+)
+
+// newTestHandler builds the public handler on the real frontend build in dist. It needs
+// "task web:build" and "task prerender" first, which "task test:go" declares.
+func newTestHandler(t *testing.T) http.Handler {
+	t.Helper()
+	cfg, err := config.Load(func(k string) string {
+		if k == "ALLOW_PLAIN_HTTP" {
+			return "true"
+		}
+		return ""
+	})
+	if err != nil {
+		t.Fatalf("config: %v", err)
+	}
+	build, err := embedfs.Subtree(distFS, "dist")
+	if err != nil {
+		t.Fatalf("subtree: %v", err)
+	}
+	s, handler, err := newServer(cfg, build, slog.New(slog.DiscardHandler), nil)
+	if err != nil {
+		t.Fatalf("newServer on the real build: %v", err)
+	}
+	t.Cleanup(func() { _ = s.Close(t.Context()) })
+	return handler
+}
+
+func get(t *testing.T, h http.Handler, path, acceptLanguage string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
+	if acceptLanguage != "" {
+		req.Header.Set("Accept-Language", acceptLanguage)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestPagesOfTheRealBuild(t *testing.T) {
+	h := newTestHandler(t)
+	for _, tt := range []struct {
+		path string
+		want string
+	}{
+		{"/de/", "Veranstaltungstechnik"},
+		{"/en/", "Event technology"},
+		{"/de/imprint", "DE362164357"},
+		{"/en/imprint", "DE362164357"},
+		{"/de/privacy", "Datenschutz"},
+		{"/en/privacy", "Controller"},
+	} {
+		t.Run(tt.path, func(t *testing.T) {
+			rec := get(t, h, tt.path, "")
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", rec.Code)
+			}
+			if !strings.Contains(rec.Body.String(), tt.want) {
+				t.Errorf("body lacks %q", tt.want)
+			}
+		})
+	}
+}
+
+func TestLegalRedirects(t *testing.T) {
+	h := newTestHandler(t)
+	for _, tt := range []struct {
+		path, acceptLanguage, want string
+	}{
+		{"/imprint", "en", "/en/imprint"},
+		{"/imprint", "de", "/de/imprint"},
+		{"/privacy", "en", "/en/privacy"},
+		{"/impressum", "en", "/de/imprint"},
+		{"/datenschutz", "en", "/de/privacy"},
+		{"/datenschutzerklaerung", "en", "/de/privacy"},
+	} {
+		t.Run(tt.path+" "+tt.acceptLanguage, func(t *testing.T) {
+			rec := get(t, h, tt.path, tt.acceptLanguage)
+			if rec.Code < 300 || rec.Code > 399 {
+				t.Fatalf("status = %d, want a redirect", rec.Code)
+			}
+			if got := rec.Header().Get("Location"); got != tt.want {
+				t.Errorf("Location = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestNoTermsPages(t *testing.T) {
+	h := newTestHandler(t)
+	for _, path := range []string{"/terms", "/agb", "/de/terms", "/en/terms"} {
+		t.Run(path, func(t *testing.T) {
+			if rec := get(t, h, path, ""); rec.Code != http.StatusNotFound {
+				t.Errorf("status = %d, want 404", rec.Code)
+			}
+		})
+	}
+}
+
+func TestEveryPageLinksTheLegalPages(t *testing.T) {
+	h := newTestHandler(t)
+	for _, lang := range []string{"de", "en"} {
+		for _, path := range []string{"/" + lang + "/", "/" + lang + "/imprint", "/" + lang + "/privacy", "/" + lang + "/nowhere"} {
+			t.Run(path, func(t *testing.T) {
+				body := get(t, h, path, "").Body.String()
+				for _, link := range []string{`href="/` + lang + `/imprint"`, `href="/` + lang + `/privacy"`} {
+					if !strings.Contains(body, link) {
+						t.Errorf("page lacks %s", link)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestImprintHasNoDisputeResolution(t *testing.T) {
+	h := newTestHandler(t)
+	for _, path := range []string{"/de/imprint", "/en/imprint"} {
+		body := strings.ToLower(get(t, h, path, "").Body.String())
+		for _, banned := range []string{"streitbeilegung", "dispute resolution", "ec.europa.eu/consumers/odr", "verbraucherschlichtung"} {
+			if strings.Contains(body, banned) {
+				t.Errorf("%s mentions %q", path, banned)
+			}
+		}
+	}
+}
+
+func TestContactDownload(t *testing.T) {
+	h := newTestHandler(t)
+	rec := get(t, h, "/contact.vcf", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, "text/vcard") {
+		t.Errorf("Content-Type = %q", got)
+	}
+	if got := rec.Header().Get("Content-Disposition"); !strings.Contains(got, vcfFilename) {
+		t.Errorf("Content-Disposition = %q", got)
+	}
+	if !strings.HasPrefix(rec.Body.String(), "BEGIN:VCARD\r\nVERSION:3.0\r\n") {
+		t.Errorf("body does not start as a vCard 3.0: %q", rec.Body.String())
+	}
+}

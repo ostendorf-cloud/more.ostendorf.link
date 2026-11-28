@@ -26,6 +26,10 @@ export const siteMessages: Record<'de' | 'en', MessageTree> = {
         button: 'Kontakt speichern',
         hint: 'Eine Visitenkarte als VCF-Datei für Ihr Adressbuch.',
       },
+      pageTitle: {
+        imprint: 'Impressum',
+        privacy: 'Datenschutz',
+      },
       notFound: {
         title: 'Seite nicht gefunden',
         text: 'Diese Adresse gibt es nicht.',
@@ -51,6 +55,10 @@ export const siteMessages: Record<'de' | 'en', MessageTree> = {
       vcf: {
         button: 'Save contact',
         hint: 'A business card as a VCF file for your address book.',
+      },
+      pageTitle: {
+        imprint: 'Imprint',
+        privacy: 'Privacy',
       },
       notFound: {
         title: 'Page not found',

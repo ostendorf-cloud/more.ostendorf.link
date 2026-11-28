@@ -1,7 +1,8 @@
-import type { Component } from 'vue'
-import { localeFromPath, type RouteDef } from '@ostendorf-cloud/govue'
+import { h, type Component } from 'vue'
+import { legalRouteDefs, localeFromPath, type RouteDef } from '@ostendorf-cloud/govue'
 
 import HomePage from '@/pages/HomePage.vue'
+import LegalPage from '@/pages/LegalPage.vue'
 import NotFoundPage from '@/pages/NotFoundPage.vue'
 
 /** The origin of canonical, hreflang and sitemap links. */
@@ -10,11 +11,13 @@ export const ORIGIN = 'https://more.ostendorf.link'
 /** The theme this site ships. index.html names the same one on its html tag. */
 export const THEME_NAME = 'link'
 
-/** The public routes: the start page now, the legal pages join them with their own step. */
-export const routeDefs: RouteDef[] = [{ path: '/', public: true }]
+/** The public routes: the start page and the two legal pages. The site sells nothing, so no terms. */
+export const routeDefs: RouteDef[] = [{ path: '/', public: true }, ...legalRouteDefs({})]
 
 const pages: Record<string, Component> = {
   '/': HomePage,
+  '/imprint': { render: () => h(LegalPage, { page: 'imprint' }) },
+  '/privacy': { render: () => h(LegalPage, { page: 'privacy' }) },
 }
 
 /** The path without its language prefix: `/de/` is `/`, `/en/imprint` is `/imprint`. */

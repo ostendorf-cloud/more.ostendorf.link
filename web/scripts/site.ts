@@ -28,12 +28,26 @@ useTheme({ theme: THEME_NAME, mode: 'system' })
 
 const TITLE = '<title>Simon Ostendorf</title>'
 
-function text(locale: LocaleCode, key: 'title' | 'description' | 'notFound'): string {
-  const site = siteMessages[locale]?.site
-  if (typeof site !== 'object') throw new Error(`prerender: no site texts for ${locale}`)
-  const value = key === 'notFound' ? (site.notFound as { title: string }).title : site[key]
-  if (typeof value !== 'string') throw new Error(`prerender: no ${key} text for ${locale}`)
-  return value
+type PageKind = 'home' | 'imprint' | 'privacy' | 'notFound'
+
+/** The text at a dotted key under `site`, such as `pageTitle.imprint`. */
+function text(locale: LocaleCode, key: string): string {
+  let node: unknown = siteMessages[locale]?.site
+  for (const part of key.split('.')) {
+    node =
+      typeof node === 'object' && node !== null
+        ? (node as Record<string, unknown>)[part]
+        : undefined
+  }
+  if (typeof node !== 'string') throw new Error(`prerender: no site.${key} text for ${locale}`)
+  return node
+}
+
+/** The page of a prerendered file: `de/imprint/index.html` is the imprint. */
+function kindOf(path: string): PageKind {
+  if (path.includes('/imprint/')) return 'imprint'
+  if (path.includes('/privacy/')) return 'privacy'
+  return 'home'
 }
 
 function renderPath(path: string, locale: LocaleCode): Promise<string> {
@@ -48,12 +62,19 @@ function escapeHtml(value: string): string {
 }
 
 /** The title and the description of a page, written over the template's fixed title. */
-function withHead(content: string, locale: LocaleCode, indexable: boolean): string {
+function withHead(content: string, locale: LocaleCode, kind: PageKind): string {
   if (!content.includes(TITLE)) throw new Error('prerender: the template lost its title')
-  const title = indexable ? text(locale, 'title') : text(locale, 'notFound')
-  const extra = indexable
-    ? `<meta name="description" content="${escapeHtml(text(locale, 'description'))}">`
-    : '<meta name="robots" content="noindex">'
+  const brand = text(locale, 'title')
+  const title =
+    kind === 'home'
+      ? brand
+      : kind === 'notFound'
+        ? text(locale, 'notFound.title')
+        : `${text(locale, `pageTitle.${kind}`)} | ${brand}`
+  const extra =
+    kind === 'notFound'
+      ? '<meta name="robots" content="noindex">'
+      : `<meta name="description" content="${escapeHtml(text(locale, 'description'))}">`
   return content.replace(TITLE, `<title>${escapeHtml(title)}</title>\n    ${extra}`)
 }
 
@@ -66,7 +87,7 @@ export async function files(template: string): Promise<PrerenderFile[]> {
   const out: PrerenderFile[] = pages.map((file) => {
     if (!file.path.endsWith('.html')) return file
     const locale = file.path.split('/')[0] as LocaleCode
-    return { path: file.path, content: withHead(file.content, locale, true) }
+    return { path: file.path, content: withHead(file.content, locale, kindOf(file.path)) }
   })
 
   // The 404 page of each language answers no route, so it is not in the sitemap.
@@ -81,7 +102,7 @@ export async function files(template: string): Promise<PrerenderFile[]> {
       html,
       DEFAULT_PLACEHOLDER,
     )
-    out.push({ path: `${locale}/404.html`, content: withHead(page, locale, false) })
+    out.push({ path: `${locale}/404.html`, content: withHead(page, locale, 'notFound') })
   }
   return out
 }
