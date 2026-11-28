@@ -18,16 +18,18 @@ tasks:
       - golangci-lint config verify
 
   # Both targets typecheck cmd/website, whose go:embed pattern fails on an empty
-  # dist/, so the frontend has to exist before either one runs.
+  # dist/, so the frontend has to exist before either one runs. prerender pulls in
+  # web:build itself. Listing both here would start two vite builds at once, and
+  # vite refuses a second build process for the same project.
   lint:vet:
     desc: Go vet
-    deps: [web:build, prerender]
+    deps: [prerender]
     cmds:
       - go vet ./...
 
   lint:golangci:
     desc: golangci-lint run
-    deps: [web:build, prerender]
+    deps: [prerender]
     cmds:
       - golangci-lint run ./...
 
@@ -141,13 +143,13 @@ tasks:
 
   build:
     desc: Compile the website binary
-    deps: [web:build, prerender]
+    deps: [prerender]
     cmds:
       - go build -o bin/website ./cmd/website
 
   test:go:
     desc: Go test, including the tests against the real prerendered build
-    deps: [web:build, prerender]
+    deps: [prerender]
     cmds:
       - go test -race -count=1 ./...
 
@@ -189,6 +191,7 @@ tasks:
   web:build:
     desc: Build the SPA bundle into cmd/website/dist
     dir: web
+    run: once
     deps: [web:deps]
     cmds:
       - pnpm run build
@@ -206,6 +209,7 @@ tasks:
   prerender:
     desc: Render every page to static HTML into cmd/website/dist, then check the legal pages
     dir: web
+    run: once
     deps: [web:build]
     cmds:
       - pnpm run prerender
