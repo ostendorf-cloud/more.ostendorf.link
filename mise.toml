@@ -21,7 +21,7 @@ hadolint = "2"
 # and a formatter, both pinned.
 shellcheck = "0.11"
 shfmt = "3"
-# Pinned to the 3.x line, not 4.x: the helm-unittest plugin targets Helm 3's plugin API.
+# Helm 4.x, pinned to the exact patch.
 helm = "4.3.2"
 kubeconform = "0.8.0"
 # imagemagick renders the two favicon PNG files from web/public/favicon.svg
