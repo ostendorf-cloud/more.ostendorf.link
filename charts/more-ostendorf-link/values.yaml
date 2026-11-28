@@ -1,0 +1,182 @@
+# Default values for more-ostendorf-link.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/ostendorf-cloud/more.ostendorf.link
+  # Defaults to .Chart.AppVersion when left empty.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  # No RBAC is created: this application makes no Kubernetes API calls of its own.
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  # Also the container port and the LISTEN_ADDR the chart sets. This is the
+  # only port the chart's own Ingress or HTTPRoute ever routes to.
+  port: 8080
+  # govue's admin listener: health, readiness and metrics. Also the ADMIN_ADDR
+  # the chart sets. Never routed by this chart's Ingress or HTTPRoute, reached
+  # only from inside the cluster by a probe or a metrics scraper.
+  adminPort: 8081
+
+# Ingress and httpRoute below are two ways to reach this chart's Service
+# externally, chosen by their own enabled flag. Mutually exclusive: the render
+# fails when both are true. Both default to false, so a default install
+# renders no external route until one of the two is chosen.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: more.ostendorf.link
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Gateway API alternative to ingress above.
+#
+# The HTTPRoute and Gateway kinds are Gateway API CRDs. This chart never ships
+# them and never creates the Gateway: both the CRDs and a running Gateway with
+# a listener that allows this release's namespace are prerequisites.
+httpRoute:
+  enabled: false
+  # Hostnames this HTTPRoute matches, mirroring ingress.hosts' host field.
+  hostnames: []
+  annotations: {}
+  # Routing is fixed to this chart's Service on service.port.
+  parentRefs:
+    # Name of the Gateway this HTTPRoute attaches to. Required when
+    # httpRoute.enabled is true.
+    name: ""
+    # Namespace the Gateway lives in. Required when httpRoute.enabled is true:
+    # a Gateway is usually platform owned and lives in another namespace.
+    namespace: ""
+    # Optional: the listener to attach to, when the Gateway exposes more than one.
+    sectionName: ""
+
+# Application settings, rendered as environment variables only when set.
+config:
+  # SITE_URL: the public origin of canonical links and the sitemap. Empty
+  # keeps the application's own default, https://more.ostendorf.link.
+  siteUrl: ""
+  # LOG_LEVEL: debug, info, warn or error.
+  logLevel: "info"
+  # TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of this
+  # service, whose X-Forwarded-For header is believed. Behind an Ingress or a
+  # Gateway set this to the proxy's address range, or page view counting sees
+  # only the proxy and counts nothing. Empty trusts no header.
+  trustedProxyCidrs: ""
+  # Server side page view counting through Umami. Neither value is a secret:
+  # the URL carries no credentials and the website id is a public identifier.
+  # Counting is off unless both are set, setting only one fails the start.
+  umami:
+    # UMAMI_URL: base URL of the Umami instance, https (or plain http only for
+    # a name inside the cluster).
+    url: ""
+    # UMAMI_WEBSITE_ID: the website's UUID in Umami.
+    websiteId: ""
+
+# The NetworkPolicy, see templates/networkpolicy.yaml. Defaults to false: it
+# cannot render without networkPolicy.ingressController, the namespace of your
+# ingress controller or Gateway, which no default could name for every
+# cluster. Set it to true together with that selector. The object does nothing
+# on a cluster whose CNI does not enforce NetworkPolicy, with no error either way.
+networkPolicy:
+  enabled: false
+  # Who may reach the http port. namespaceSelector is required when enabled (a
+  # map of labels, rendered as matchLabels). The podSelector narrows it to the
+  # controller's pods and may stay empty, which admits every pod of that
+  # namespace. For example namespaceSelector
+  # {kubernetes.io/metadata.name: ingress-nginx}.
+  ingressController:
+    namespaceSelector: {}
+    podSelector: {}
+  # Optional: who may reach the admin port (health, readiness, metrics), for
+  # example a Prometheus. Both empty renders no rule: only the node's own
+  # kubelet probes reach the admin port then.
+  metrics:
+    namespaceSelector: {}
+    podSelector: {}
+  # DNS egress destination, kube-dns by default. Helm merges a map override key
+  # by key: an override under another key is added next to the default, so null
+  # the default key to replace it. Null both selectors, not {}, for a rule
+  # scoped by port only.
+  dns:
+    namespaceSelector:
+      kubernetes.io/metadata.name: kube-system
+    podSelector:
+      k8s-app: kube-dns
+  # Egress to Umami, required (a cidr, a namespaceSelector or a podSelector)
+  # when enabled and config.umami.url is set, ignored otherwise. cidr is for a
+  # Umami outside the cluster, the selectors for one inside it. port is the
+  # port the Umami URL names: 443 for https, 80 for plain http, or the
+  # Service's own.
+  umami:
+    cidr: ""
+    namespaceSelector: {}
+    podSelector: {}
+    port: 443
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    # No CPU limit: serving the SPA bundle is bursty on a page load, not
+    # broken for being briefly busy. A memory limit stays in place as a
+    # safety net against a genuine leak.
+    memory: 96Mi
+
+startupProbe:
+  # Disabled by default: startup only loads the embedded frontend, which is
+  # not expected to be slow enough to need one.
+  enabled: false
+  initialDelaySeconds: 0
+  periodSeconds: 5
+  failureThreshold: 30
+
+livenessProbe:
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  failureThreshold: 3
+
+readinessProbe:
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  failureThreshold: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
