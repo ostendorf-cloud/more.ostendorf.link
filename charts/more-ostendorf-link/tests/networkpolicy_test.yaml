@@ -70,11 +70,36 @@ tests:
           path: spec.ingress[1].ports[0].port
           value: 8081
 
-  - it: allows DNS egress scoped to kube-dns, and nothing else by default
+  - it: renders no egress rule by default, so the Egress policy type denies all egress
+    asserts:
+      - notExists:
+          path: spec.egress
+      - contains:
+          path: spec.policyTypes
+          content: Egress
+
+  - it: renders no egress at all while counting is off, whatever networkPolicy.umami holds
+    set:
+      networkPolicy:
+        umami:
+          cidr: 203.0.113.10/32
+    asserts:
+      - notExists:
+          path: spec.egress
+
+  - it: allows DNS egress scoped to kube-dns first, when counting is on
+    set:
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
+      networkPolicy:
+        umami:
+          cidr: 203.0.113.10/32
     asserts:
       - lengthEqual:
           path: spec.egress
-          count: 1
+          count: 2
       - equal:
           path: spec.egress[0].ports
           value:
@@ -91,7 +116,13 @@ tests:
 
   - it: replaces the default DNS pod label when the override nulls it
     set:
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
       networkPolicy:
+        umami:
+          cidr: 203.0.113.10/32
         dns:
           podSelector:
             k8s-app: null
@@ -105,7 +136,13 @@ tests:
 
   - it: replaces the default DNS namespace key when the override nulls it
     set:
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
       networkPolicy:
+        umami:
+          cidr: 203.0.113.10/32
         dns:
           namespaceSelector:
             kubernetes.io/metadata.name: null
@@ -119,7 +156,13 @@ tests:
 
   - it: falls back to a port only DNS rule when both selectors are null
     set:
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
       networkPolicy:
+        umami:
+          cidr: 203.0.113.10/32
         dns:
           namespaceSelector: null
           podSelector: null
@@ -174,9 +217,3 @@ tests:
           websiteId: 0a1b2c3d-0000-4000-8000-000000000001
     asserts:
       - failedTemplate: {}
-
-  - it: adds no Umami rule when counting is off
-    asserts:
-      - lengthEqual:
-          path: spec.egress
-          count: 1

@@ -113,6 +113,8 @@ config:
 # ingress controller or Gateway, which no default could name for every
 # cluster. Set it to true together with that selector. The object does nothing
 # on a cluster whose CNI does not enforce NetworkPolicy, with no error either way.
+# Egress is denied entirely by default. Only while config.umami.url is set does
+# the policy allow DNS (networkPolicy.dns) and Umami (networkPolicy.umami).
 networkPolicy:
   enabled: false
   # Who may reach the http port. namespaceSelector is required when enabled (a
@@ -129,10 +131,11 @@ networkPolicy:
   metrics:
     namespaceSelector: {}
     podSelector: {}
-  # DNS egress destination, kube-dns by default. Helm merges a map override key
-  # by key: an override under another key is added next to the default, so null
-  # the default key to replace it. Null both selectors, not {}, for a rule
-  # scoped by port only.
+  # DNS egress destination, kube-dns by default. It renders only while
+  # config.umami.url is set, as the Umami host is the only name to resolve.
+  # Helm merges a map override key by key: an override under another key is
+  # added next to the default, so null the default key to replace it. Null both
+  # selectors, not {}, for a rule scoped by port only.
   dns:
     namespaceSelector:
       kubernetes.io/metadata.name: kube-system

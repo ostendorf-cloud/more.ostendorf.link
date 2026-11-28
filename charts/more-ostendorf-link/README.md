@@ -51,13 +51,17 @@ never both: the render fails when both are true.
 | `networkPolicy.enabled` | Render a `NetworkPolicy` | `false` |
 | `networkPolicy.ingressController` | Namespace and pods allowed to reach the public port, the namespace selector is required when enabled | `{}` |
 | `networkPolicy.metrics` | Who may reach the admin port, empty renders no rule | `{}` |
-| `networkPolicy.dns` | DNS egress destination | kube-dns in `kube-system` |
+| `networkPolicy.dns` | DNS egress destination, used only while counting is on | kube-dns in `kube-system` |
 | `networkPolicy.umami` | Egress to Umami, required when counting is on and the policy is enabled | port `443` |
 | `resources` | Requests and limits, no CPU limit | see `values.yaml` |
 | `startupProbe`, `livenessProbe`, `readinessProbe` | Probes against the admin port | see `values.yaml` |
 | `nodeSelector`, `tolerations`, `affinity` | Scheduling | empty |
 
 `values.schema.json` rejects a misconfiguration early.
+
+The `NetworkPolicy` denies all egress by default: the page reaches nothing. Only while
+`config.umami.url` is set does it allow DNS and the Umami destination, and `networkPolicy.umami`
+is then required.
 
 ## Upgrade notes
 

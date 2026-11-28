@@ -40,9 +40,16 @@ spec:
         - protocol: TCP
           port: {{ .Values.service.adminPort }}
     {{- end }}
+    {{- if .Values.config.umami.url }}
   egress:
-    # DNS, scoped to networkPolicy.dns. Null both selectors for a rule that
-    # is scoped by port only.
+    # Page view counting reports every counted page to Umami from the
+    # server, so the two egress rules below exist, only while
+    # config.umami.url is set. Without it the page resolves and reaches
+    # nothing: no egress rule renders, and Egress in policyTypes denies all
+    # egress.
+    #
+    # DNS, so the Umami host resolves, scoped to networkPolicy.dns. Null both
+    # selectors for a rule that is scoped by port only.
     - ports:
         - protocol: UDP
           port: 53
@@ -53,12 +60,9 @@ spec:
       to:
         - {{- include "more-ostendorf-link.networkPolicy.peer" (dict "namespaceSelector" $dns.namespaceSelector "podSelector" $dns.podSelector) | nindent 10 }}
       {{- end }}
-    {{- if .Values.config.umami.url }}
-    # Page view counting reports every counted page to Umami from the
-    # server, so this one egress rule exists, only while config.umami.url is
-    # set. Its destination is networkPolicy.umami, required then: a Umami
-    # outside the cluster is an address, one inside it is a selector, and
-    # this chart cannot derive either from the URL.
+    # Umami itself. Its destination is networkPolicy.umami, required then: a
+    # Umami outside the cluster is an address, one inside it is a selector,
+    # and this chart cannot derive either from the URL.
     {{- $umami := $np.umami | default dict }}
     {{- if not (or $umami.cidr $umami.namespaceSelector $umami.podSelector) }}
     {{ fail "networkPolicy.umami needs a cidr, a namespaceSelector or a podSelector when networkPolicy.enabled and config.umami.url are set: the page views would be dropped without an egress rule for Umami." }}
