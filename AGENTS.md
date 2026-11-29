@@ -1,7 +1,7 @@
 # more.ostendorf.link
 
-The link page of Simon Ostendorf: two groups of links, event technology and development, and a
-download of the contact data as a VCF 3.0 file.
+The link page of Simon Ostendorf: two profile pages, event technology and development, each with
+its own look, and a download of the contact data as a VCF 3.0 file.
 
 The global baseline already applies here and is not repeated below. The design is in
 `docs/concepts/link-page.md` and ADR 0001 in `docs/adr`, both with open questions for the owner.
@@ -47,7 +47,20 @@ node "$(go list -m -f '{{.Dir}}' github.com/ostendorf-cloud/govue)/web/scripts/g
   --config web/src/theme/seeds.json --out web/src/theme/link.css
 ```
 
-The seeds and the favicon artwork are placeholders until the owner decides.
+The seeds are set, a violet accent on a blue grey neutral. The favicon artwork is still a
+placeholder until the owner decides. `themeColorLight` and `themeColorDark` in
+`cmd/website/site.go` equal the `--color-bg` pair in `link.css`, and a test pins that.
+
+## The profiles
+
+- Routes are `/de/vtech`, `/en/vtech`, `/de/dev` and `/en/dev`. `/de` and `/en` redirect to the
+  vtech page through govue's `Config.Redirects` in `site.go`. `/` goes to the language first.
+- `VtechPage.vue` lists the `event` group, `DevPage.vue` the `dev` group. Both keep the VCF
+  download and link to the other profile in the same language.
+- govue holds one theme per site and one light and dark switch. So the profiles do not have
+  themes of their own. `web/src/styles/vtech.css` and `dev.css` hold only the decoration, as
+  `light-dark()` custom properties on `:root:has(.vt-root)` and `:root:has(.dv-root)`.
+- Every animation stops in the `prefers-reduced-motion` block of its file. A test checks that.
 
 ## The legal texts follow the site
 

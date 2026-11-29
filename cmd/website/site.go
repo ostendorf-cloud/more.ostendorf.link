@@ -22,8 +22,8 @@ import (
 // second. govue writes one theme-color tag per mode from them. contact_test.go compares them
 // with web/src/theme/link.css, so a new theme cannot leave them behind.
 const (
-	themeColorLight = "#cdd1d9"
-	themeColorDark  = "#04060a"
+	themeColorLight = "#cad0e6"
+	themeColorDark  = "#030512"
 )
 
 // maxRateLimitKeys bounds the client addresses the rate limiter tracks, the bound govue's
@@ -32,6 +32,21 @@ const maxRateLimitKeys = 100_000
 
 // languages are the site's two, German first as the default.
 var languages = []string{"de", "en"}
+
+// profileRedirects send the bare language paths to the vtech page of that language. The
+// language redirect of govue sends "/" to "/de/" or "/en/", and these entries finish the
+// way, because the site has no page at the language root.
+func profileRedirects() []frontend.Redirect {
+	var redirects []frontend.Redirect
+	for _, lang := range languages {
+		to := "/" + lang + "/vtech"
+		redirects = append(redirects,
+			frontend.Redirect{From: "/" + lang, To: to},
+			frontend.Redirect{From: "/" + lang + "/", To: to},
+		)
+	}
+	return redirects
+}
 
 // newServer builds govue's frontend server from the build and cfg, and the public handler
 // that adds the VCF download in front of it. It counts page views when Umami is configured.
@@ -74,6 +89,7 @@ func newServer(cfg config.Config, build fs.FS, logger *slog.Logger, umamiHTTP *h
 		Language:       language.Config{Languages: languages, Default: languages[0]},
 		ThemeColor:     themeColorLight,
 		ThemeColorDark: themeColorDark,
+		Redirects:      profileRedirects(),
 		Security:       &security,
 		ClientIP:       resolver,
 		Analytics:      views,

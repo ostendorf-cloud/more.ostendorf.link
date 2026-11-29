@@ -10,9 +10,12 @@
 
 ## Goals
 
-- One page lists two groups, event technology and development, in a neutral design.
+- Two profile pages, event technology (`vtech`) and development (`dev`), each with its own look.
+- Each profile page links to the other one in the same language.
 - Each link shows an icon, a name and a handle line, and works on a phone width.
-- Light and dark mode follow the shared theme and its switch.
+- Light and dark mode follow the shared theme and its switch, whichever profile is shown.
+- Both looks keep their dark colours from the old pages and have a designed light variant.
+- Every animation stops under `prefers-reduced-motion`, and the text meets WCAG AA.
 - One button downloads a VCF 3.0 file with name, phone, email and website.
 - The download answers `text/vcard` with `Content-Disposition: attachment` and a file name.
 - Unit tests cover escaping, line folding at 75 octets and CRLF line ends.
@@ -36,8 +39,14 @@
 - The `internal/vcf` package writes the file. It has no HTTP code and no dependency.
 - The page lists the links from one typed list in `web/src`. Icons are inline SVG.
 - govue provides the layout, the theme, the language switch, the footer and the legal shell.
-- The site writes only the link list, the theme seeds, the VCF button and the legal texts.
-- Public pages live under `/de/` and `/en/`. The root and the legal aliases redirect server side.
+- The site writes only the link list, the theme seeds, the profile decoration, the VCF button
+  and the legal texts.
+- Public pages are `/de/vtech`, `/en/vtech`, `/de/dev` and `/en/dev`, plus the legal pages.
+- The root, `/de`, `/en` and the legal aliases redirect server side. `/` goes to the language
+  first, then the language root goes to the vtech page, so the root takes two hops.
+- govue has one theme per site and one light and dark switch. The profiles share the `link`
+  theme and add their own colours as `light-dark()` custom properties in site CSS. Only
+  decoration lives there: stage, beams, equalizer, prompt and cursor.
 - The page counts views with the shared Umami integration. The chart copies the siblings.
 - The chart carries a default deny NetworkPolicy and runs as user 65532.
 
@@ -56,7 +65,10 @@
 - Which license applies? The siblings are proprietary. The baseline default is Apache-2.0. Owner decides.
 - Which email do the legal pages name as the contact? The build assumes `simon@ostendorf.dev`.
 - The owner reviews the legal texts. They are not legal advice.
-- Which theme seeds and favicon artwork does the page use? A neutral placeholder ships first.
+- Which favicon artwork does the page use? A neutral placeholder ships first. The theme seeds are set.
+- The `theme-color` meta tag is the shared background, so it differs slightly from the profile
+  backgrounds. Is that acceptable, or does each profile need its own value?
+- The dev tagline is "DevOps & Cloud Engineer", taken from the old page without the employer.
 - Which file name does the download use? Proposal: `simon-ostendorf.vcf` at `/contact.vcf`.
 - Which phone type does the VCF carry? The build writes none.
 - Which govue version applies? The build uses v0.12.0, the siblings use older ones.

@@ -28,7 +28,7 @@ useTheme({ theme: THEME_NAME, mode: 'system' })
 
 const TITLE = '<title>Simon Ostendorf</title>'
 
-type PageKind = 'home' | 'imprint' | 'privacy' | 'notFound'
+type PageKind = 'vtech' | 'dev' | 'imprint' | 'privacy' | 'notFound'
 
 /** The text at a dotted key under `site`, such as `pageTitle.imprint`. */
 function text(locale: LocaleCode, key: string): string {
@@ -45,9 +45,11 @@ function text(locale: LocaleCode, key: string): string {
 
 /** The page of a prerendered file: `de/imprint/index.html` is the imprint. */
 function kindOf(path: string): PageKind {
+  if (path.includes('/vtech/')) return 'vtech'
+  if (path.includes('/dev/')) return 'dev'
   if (path.includes('/imprint/')) return 'imprint'
   if (path.includes('/privacy/')) return 'privacy'
-  return 'home'
+  throw new Error(`prerender: no page kind for ${path}`)
 }
 
 function renderPath(path: string, locale: LocaleCode): Promise<string> {
@@ -66,15 +68,17 @@ function withHead(content: string, locale: LocaleCode, kind: PageKind): string {
   if (!content.includes(TITLE)) throw new Error('prerender: the template lost its title')
   const brand = text(locale, 'title')
   const title =
-    kind === 'home'
-      ? brand
-      : kind === 'notFound'
-        ? text(locale, 'notFound.title')
-        : `${text(locale, `pageTitle.${kind}`)} | ${brand}`
+    kind === 'notFound'
+      ? text(locale, 'notFound.title')
+      : `${text(locale, `pageTitle.${kind}`)} | ${brand}`
+  const description =
+    kind === 'vtech' || kind === 'dev'
+      ? text(locale, `profile.${kind}.description`)
+      : text(locale, 'description')
   const extra =
     kind === 'notFound'
       ? '<meta name="robots" content="noindex">'
-      : `<meta name="description" content="${escapeHtml(text(locale, 'description'))}">`
+      : `<meta name="description" content="${escapeHtml(description)}">`
   return content.replace(TITLE, `<title>${escapeHtml(title)}</title>\n    ${extra}`)
 }
 

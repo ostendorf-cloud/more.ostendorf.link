@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -53,8 +54,10 @@ func TestPagesOfTheRealBuild(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/de/", "Veranstaltungstechnik"},
-		{"/en/", "Event technology"},
+		{"/de/vtech", "Veranstaltungstechnik"},
+		{"/en/vtech", "Event technology"},
+		{"/de/dev", "DevOps"},
+		{"/en/dev", "DevOps"},
 		{"/de/imprint", "DE362164357"},
 		{"/en/imprint", "DE362164357"},
 		{"/de/privacy", "Datenschutz"},
@@ -67,6 +70,50 @@ func TestPagesOfTheRealBuild(t *testing.T) {
 			}
 			if !strings.Contains(rec.Body.String(), tt.want) {
 				t.Errorf("body lacks %q", tt.want)
+			}
+		})
+	}
+}
+
+// follow requests path and follows each redirect to the page it ends on. It returns the hops
+// as "status path" lines, the last one being the answer.
+func follow(t *testing.T, h http.Handler, path, acceptLanguage string) []string {
+	t.Helper()
+	var hops []string
+	for range 5 {
+		rec := get(t, h, path, acceptLanguage)
+		hops = append(hops, fmt.Sprintf("%d %s", rec.Code, path))
+		if rec.Code < 300 || rec.Code > 399 {
+			return hops
+		}
+		path = rec.Header().Get("Location")
+	}
+	t.Fatalf("more than 5 hops: %v", hops)
+	return nil
+}
+
+func TestRootRedirectsToTheVtechPage(t *testing.T) {
+	h := newTestHandler(t)
+	for _, tt := range []struct {
+		path, acceptLanguage, wantFinal string
+	}{
+		{"/", "", "/de/vtech"},
+		{"/", "de", "/de/vtech"},
+		{"/", "en", "/en/vtech"},
+		{"/de", "", "/de/vtech"},
+		{"/de/", "", "/de/vtech"},
+		{"/en", "", "/en/vtech"},
+		{"/en/", "", "/en/vtech"},
+	} {
+		t.Run(tt.path+" "+tt.acceptLanguage, func(t *testing.T) {
+			hops := follow(t, h, tt.path, tt.acceptLanguage)
+			if want := "200 " + tt.wantFinal; hops[len(hops)-1] != want {
+				t.Errorf("hops = %v, want the last to be %q", hops, want)
+			}
+			for _, hop := range hops[:len(hops)-1] {
+				if !strings.HasPrefix(hop, "30") {
+					t.Errorf("hop %q is not a redirect", hop)
+				}
 			}
 		})
 	}
@@ -110,7 +157,7 @@ func TestNoTermsPages(t *testing.T) {
 func TestEveryPageLinksTheLegalPages(t *testing.T) {
 	h := newTestHandler(t)
 	for _, lang := range []string{"de", "en"} {
-		for _, path := range []string{"/" + lang + "/", "/" + lang + "/imprint", "/" + lang + "/privacy", "/" + lang + "/nowhere"} {
+		for _, path := range []string{"/" + lang + "/vtech", "/" + lang + "/dev", "/" + lang + "/imprint", "/" + lang + "/privacy", "/" + lang + "/nowhere"} {
 			t.Run(path, func(t *testing.T) {
 				body := get(t, h, path, "").Body.String()
 				for _, link := range []string{`href="/` + lang + `/imprint"`, `href="/` + lang + `/privacy"`} {
@@ -144,8 +191,10 @@ func TestStatusesOfTheSmokeTest(t *testing.T) {
 		want int
 	}{
 		{"/", http.StatusFound},
-		{"/de/", http.StatusOK},
-		{"/en/", http.StatusOK},
+		{"/de/", http.StatusMovedPermanently},
+		{"/en/", http.StatusMovedPermanently},
+		{"/de/vtech", http.StatusOK},
+		{"/en/dev", http.StatusOK},
 		{"/en/imprint", http.StatusOK},
 		{"/de/privacy", http.StatusOK},
 		{"/imprint", http.StatusFound},

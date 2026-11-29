@@ -7,30 +7,30 @@
  */
 
 :root[data-theme='link'] {
-  --color-bg: light-dark(#cdd1d9, #04060a);
-  --color-bg-subtle: light-dark(#c3c7d0, #080b11);
-  --color-surface: light-dark(#ffffff, #11141a);
-  --color-surface-hover: light-dark(#dadee5, #15181e);
-  --color-overlay: light-dark(rgb(24 27 33 / 0.45), rgb(1 2 4 / 0.68));
+  --color-bg: light-dark(#cad0e6, #030512);
+  --color-bg-subtle: light-dark(#c0c6de, #070a19);
+  --color-surface: light-dark(#ffffff, #0f1223);
+  --color-surface-hover: light-dark(#d8ddf1, #141728);
+  --color-overlay: light-dark(rgb(22 25 42 / 0.45), rgb(1 1 11 / 0.68));
 
-  --color-border: light-dark(#9a9faa, #2e323b);
-  --color-border-strong: light-dark(#6a707d, #606773);
+  --color-border: light-dark(#979ebb, #2b3048);
+  --color-border-strong: light-dark(#666f92, #5c6587);
 
   --color-header-bg: var(--color-surface);
   --color-header-border: var(--color-border);
   --header-backdrop: none;
 
-  --color-text: light-dark(#3a3f4b, #9299a6);
-  --color-text-muted: light-dark(#4a505d, #838a97);
-  --color-text-faint: light-dark(#535966, #797f8c);
+  --color-text: light-dark(#373d5d, #8e98bd);
+  --color-text-muted: light-dark(#474e6f, #7f88ac);
+  --color-text-faint: light-dark(#4f5779, #757da1);
 
-  --color-accent: light-dark(#1d7d75, #06736b);
-  --color-accent-text: light-dark(#005d57, #3c968d);
-  --color-accent-strong: light-dark(#1a7b73, #409a91);
-  --color-accent-strong-hover: light-dark(#006962, #57afa5);
-  --color-accent-on: light-dark(#ffffff, #04201d);
-  --color-accent-subtle: light-dark(#b9e1dc, #001b18);
-  --color-focus: light-dark(#007a72, #007a71);
+  --color-accent: light-dark(#8246fe, #7838f1);
+  --color-accent-text: light-dark(#6716da, #916bff);
+  --color-accent-strong: light-dark(#8044fc, #9370ff);
+  --color-accent-strong-hover: light-dark(#702be7, #a48cff);
+  --color-accent-on: light-dark(#ffffff, #1e0a44);
+  --color-accent-subtle: light-dark(#d7d1ff, #1a0043);
+  --color-focus: light-dark(#803eff, #7f3cff);
 
   --color-success-text: light-dark(#416600, #669623);
   --color-success-subtle: light-dark(#cceab0, #0e1a00);
@@ -44,8 +44,8 @@
   --color-info-text: light-dark(#00676c, #00989e);
   --color-info-subtle: light-dark(#aaecef, #001b1c);
 
-  --shadow-card: 0 1px 2px light-dark(rgb(24 27 33 / 0.07), rgb(0 0 0 / 0.52));
+  --shadow-card: 0 1px 2px light-dark(rgb(22 25 42 / 0.07), rgb(0 0 0 / 0.52));
   --shadow-dialog:
-    0 10px 30px -12px light-dark(rgb(24 27 33 / 0.26), rgb(0 0 0 / 0.78)),
-    0 2px 6px light-dark(rgb(24 27 33 / 0.09), rgb(0 0 0 / 0.52));
+    0 10px 30px -12px light-dark(rgb(22 25 42 / 0.26), rgb(0 0 0 / 0.78)),
+    0 2px 6px light-dark(rgb(22 25 42 / 0.09), rgb(0 0 0 / 0.52));
 }

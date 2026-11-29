@@ -102,10 +102,15 @@ assert_status "/metrics" "200" "$admin_url"
 # live on the admin listener above.
 assert_status "/metrics" "404"
 
-# The start page redirects to the language of the visitor, both languages serve.
+# The root redirects to the language of the visitor, and the language roots redirect to the
+# vtech page. Both profiles serve in both languages.
 assert_status "/" "302"
-assert_status "/de/" "200"
-assert_status "/en/" "200"
+assert_status "/de/" "301"
+assert_status "/en/" "301"
+assert_status "/de/vtech" "200"
+assert_status "/en/vtech" "200"
+assert_status "/de/dev" "200"
+assert_status "/en/dev" "200"
 
 # The legal pages: the fixed routes redirect, the language pages serve.
 assert_status "/imprint" "302"
