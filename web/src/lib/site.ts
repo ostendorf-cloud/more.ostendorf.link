@@ -1,9 +1,11 @@
 import { h, type Component } from 'vue'
 import { legalRouteDefs, localeFromPath, type RouteDef } from '@ostendorf-cloud/govue'
 
-import HomePage from '@/pages/HomePage.vue'
+import { START_PATH } from '@/lib/paths'
+import DevPage from '@/pages/DevPage.vue'
 import LegalPage from '@/pages/LegalPage.vue'
 import NotFoundPage from '@/pages/NotFoundPage.vue'
+import VtechPage from '@/pages/VtechPage.vue'
 
 /** The origin of canonical, hreflang and sitemap links. */
 export const ORIGIN = 'https://more.ostendorf.link'
@@ -11,11 +13,19 @@ export const ORIGIN = 'https://more.ostendorf.link'
 /** The theme this site ships. index.html names the same one on its html tag. */
 export const THEME_NAME = 'link'
 
-/** The public routes: the start page and the two legal pages. The site sells nothing, so no terms. */
-export const routeDefs: RouteDef[] = [{ path: '/', public: true }, ...legalRouteDefs({})]
+/**
+ * The public routes: the two profiles and the two legal pages. The site sells nothing, so no
+ * terms. The language root is no page: the server redirects it to the start profile.
+ */
+export const routeDefs: RouteDef[] = [
+  { path: START_PATH, public: true },
+  { path: '/dev', public: true },
+  ...legalRouteDefs({}),
+]
 
 const pages: Record<string, Component> = {
-  '/': HomePage,
+  [START_PATH]: VtechPage,
+  '/dev': DevPage,
   '/imprint': { render: () => h(LegalPage, { page: 'imprint' }) },
   '/privacy': { render: () => h(LegalPage, { page: 'privacy' }) },
 }
