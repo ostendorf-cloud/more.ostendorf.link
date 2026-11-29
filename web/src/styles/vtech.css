@@ -4,8 +4,10 @@
  *
  * The profile decorates only. Light and dark come from the shared govue theme switch: every
  * colour below is a light-dark() pair, so it follows the same switch as the rest of the page.
- * The dark half is the old palette. The light half is a pale lavender with the same cyan and
- * violet at a darker value, so text keeps 4.5:1 on every surface it sits on.
+ * The dark half is the old palette, with one change: the violet as text is lightened from
+ * #7b3cf5 to #a47cff to reach 4.5:1 on the dark surfaces. The old value stays on decoration.
+ * The light half is a pale lavender with the same cyan and violet at a darker value, so text
+ * keeps 4.5:1 on every surface it sits on.
  *
  * The palette is set on the root element and the body takes the stage colour, both only when a
  * page carries .vt-root, so the other profile and the legal pages keep the govue surfaces.
