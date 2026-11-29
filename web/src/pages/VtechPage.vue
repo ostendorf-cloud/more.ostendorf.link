@@ -4,7 +4,6 @@ import { GovuePage, useLanguage } from '@ostendorf-cloud/govue'
 import AppLayout from '@/components/AppLayout.vue'
 import EqualizerLogo from '@/components/EqualizerLogo.vue'
 import LinkIcon from '@/components/LinkIcon.vue'
-import ProfileSwitch from '@/components/ProfileSwitch.vue'
 import VcfDownload from '@/components/VcfDownload.vue'
 import { groupOf, labelOf } from '@/lib/links'
 
@@ -14,7 +13,7 @@ const group = groupOf('event')
 </script>
 
 <template>
-  <AppLayout path="/vtech">
+  <AppLayout path="/vtech" profile="vtech">
     <GovuePage>
       <div class="vt-root">
         <!-- The beams are decoration behind the page. -->
@@ -26,8 +25,6 @@ const group = groupOf('event')
         </div>
 
         <div class="vt-card">
-          <div class="vt-switch"><ProfileSwitch to="dev" /></div>
-
           <header class="vt-hero">
             <EqualizerLogo :label="t('site.profile.vtech.logo')" />
             <h1 class="vt-title">{{ t('site.title') }}</h1>

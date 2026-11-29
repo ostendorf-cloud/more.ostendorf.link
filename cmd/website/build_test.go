@@ -75,6 +75,35 @@ func TestPagesOfTheRealBuild(t *testing.T) {
 	}
 }
 
+// TestProfileSwitchOfTheRealBuild checks that both profile pages carry the switch in the header
+// in both languages, with the current profile announced and the other one linked.
+func TestProfileSwitchOfTheRealBuild(t *testing.T) {
+	h := newTestHandler(t)
+	for _, tt := range []struct {
+		lang, profile, other, label string
+	}{
+		{"de", "vtech", "dev", `aria-label="Profil"`},
+		{"de", "dev", "vtech", `aria-label="Profil"`},
+		{"en", "vtech", "dev", `aria-label="Profile"`},
+		{"en", "dev", "vtech", `aria-label="Profile"`},
+	} {
+		path := "/" + tt.lang + "/" + tt.profile
+		t.Run(path, func(t *testing.T) {
+			body := get(t, h, path, "").Body.String()
+			for _, want := range []string{
+				tt.label,
+				`data-position="` + tt.profile + `"`,
+				`aria-current="page" data-profile="` + tt.profile + `" data-active="true"`,
+				`href="/` + tt.lang + `/` + tt.other + `"`,
+			} {
+				if !strings.Contains(body, want) {
+					t.Errorf("%s lacks %q", path, want)
+				}
+			}
+		})
+	}
+}
+
 // follow requests path and follows each redirect to the page it ends on. It returns the hops
 // as "status path" lines, the last one being the answer.
 func follow(t *testing.T, h http.Handler, path, acceptLanguage string) []string {

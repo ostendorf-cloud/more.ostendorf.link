@@ -25,8 +25,11 @@ const text = computed(() => texts[props.page][locale.value === 'de' ? 'de' : 'en
 
 <template>
   <AppLayout :path="`/${page}`">
-    <GovueLegalPage :page="page" :skip-link="false" :language-switch="false">
-      <component :is="text" />
-    </GovueLegalPage>
+    <!-- lg-root marks the page for legal.css, which keeps the violet accent off the bars. -->
+    <div class="lg-root">
+      <GovueLegalPage :page="page" :skip-link="false" :language-switch="false">
+        <component :is="text" />
+      </GovueLegalPage>
+    </div>
   </AppLayout>
 </template>

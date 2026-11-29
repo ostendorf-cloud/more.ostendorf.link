@@ -2,8 +2,9 @@
  * The look of the event technology profile: a stage with swaying light beams, an equalizer
  * logo and the links as mixer channel strips. It follows the old more.ostendorf.link page.
  *
- * The profile decorates only. Light and dark come from the shared govue theme switch: every
- * colour below is a light-dark() pair, so it follows the same switch as the rest of the page.
+ * The profile decorates the page and sets the colours of the bars. Light and dark come from the
+ * shared govue theme switch: every colour below is a light-dark() pair, so it follows the same
+ * switch as the rest of the page.
  * The dark half is the old palette, with one change: the violet as text is lightened from
  * #7b3cf5 to #a47cff to reach 4.5:1 on the dark surfaces. The old value stays on decoration.
  * The light half is a pale lavender with the same cyan and violet at a darker value, so text
@@ -49,6 +50,39 @@
   --vt-meter-5: #7b3cf5;
 
   --vt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* The bars: a hover tone and a control outline at 3:1 on --vt-bg, both in the page's hue. */
+  --vt-bar-hover: light-dark(#ebe7fa, #1a1730);
+  --vt-bar-outline: light-dark(#6d6a8f, #6b6894);
+}
+
+/*
+ * The bars. The header and the footer are govue's and take their colours from the shared role
+ * tokens. Only the header has tokens of its own, so the footer, the theme switch, the language
+ * links and the profile switch are reached through the roles they use: surface, border, text,
+ * the accent family and the focus ring. On this page those roles take the stage palette, so the
+ * bars carry the page background and text, and a border sets them apart. The accent roles
+ * become the cyan of the brand pair, and no violet or danger colour of the shared theme
+ * reaches a bar. bars.test.ts checks the contrast of every pairing and that exclusion.
+ *
+ * The selector is one attribute stronger than the theme's :root[data-theme='link'], so the
+ * order of the two files does not decide. Roles no bar uses stay with the shared theme.
+ */
+:root[data-theme]:has(.vt-root) {
+  --color-header-bg: var(--vt-bg);
+  --color-header-border: var(--vt-border);
+  --color-surface: var(--vt-bg);
+  --color-surface-hover: var(--vt-bar-hover);
+  --color-bg-subtle: var(--vt-bar-hover);
+  --color-border: var(--vt-border);
+  --color-border-strong: var(--vt-bar-outline);
+  --color-text: var(--vt-text);
+  --color-text-muted: var(--vt-muted);
+  --color-accent-text: var(--vt-cyan);
+  --color-accent-strong: var(--vt-cyan);
+  --color-accent-on: var(--vt-bg);
+  --color-accent-subtle: var(--vt-bar-hover);
+  --color-focus: var(--vt-cyan);
 }
 
 body:has(.vt-root) {
@@ -154,26 +188,6 @@ body:has(.vt-root) {
   width: 100%;
   max-width: 440px;
   margin: 0 auto;
-}
-
-.vt-switch {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 8px;
-}
-
-.vt-switch a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--vt-cyan);
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
-
-.vt-switch a:hover {
-  color: var(--vt-violet);
 }
 
 .vt-hero {

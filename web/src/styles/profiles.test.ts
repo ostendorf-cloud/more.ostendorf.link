@@ -3,53 +3,13 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { contrast, over, parseColor, tokenOf } from './colors'
+
 // The test config switches CSS processing off, which also empties a ?raw import of a
 // stylesheet, so the files are read from disk.
 // The test run starts in web/, as pnpm does for the test script.
 const devCss = readFileSync(resolve('src/styles/dev.css'), 'utf8')
 const vtechCss = readFileSync(resolve('src/styles/vtech.css'), 'utf8')
-
-type Rgb = [number, number, number]
-type Mode = 'light' | 'dark'
-
-/** A colour as written in the files: a hex value or rgb(r g b / a). */
-function parseColor(value: string): { rgb: Rgb; alpha: number } {
-  const v = value.trim()
-  const hex = /^#([0-9a-f]{6})$/i.exec(v)
-  if (hex?.[1]) {
-    const n = parseInt(hex[1], 16)
-    return { rgb: [(n >> 16) & 255, (n >> 8) & 255, n & 255], alpha: 1 }
-  }
-  const fn = /^rgb\(\s*(\d+)\s+(\d+)\s+(\d+)(?:\s*\/\s*([\d.]+))?\s*\)$/.exec(v)
-  if (fn) return { rgb: [Number(fn[1]), Number(fn[2]), Number(fn[3])], alpha: Number(fn[4] ?? 1) }
-  throw new Error(`unsupported colour ${value}`)
-}
-
-/** The value of a custom property for one mode, a light-dark() pair or one plain colour. */
-function tokenOf(css: string, name: string, mode: Mode): string {
-  const line = new RegExp(`${name}:\\s*([^;]+);`).exec(css)?.[1]
-  if (line === undefined) throw new Error(`no ${name}`)
-  const pair = /^light-dark\(\s*(.+?)\s*,\s*(#[0-9a-f]{6}|rgb\([^)]*\))\s*\)$/i.exec(line.trim())
-  if (!pair) return line.trim()
-  return (mode === 'light' ? pair[1] : pair[2]) ?? ''
-}
-
-function over(fg: { rgb: Rgb; alpha: number }, bg: Rgb): Rgb {
-  return fg.rgb.map((c, i) => c * fg.alpha + (bg[i] ?? 0) * (1 - fg.alpha)) as Rgb
-}
-
-function luminance([r, g, b]: Rgb): number {
-  const lin = (c: number) => {
-    const s = c / 255
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-}
-
-function contrast(a: Rgb, b: Rgb): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
-  return (hi + 0.05) / (lo + 0.05)
-}
 
 const AA = 4.5
 

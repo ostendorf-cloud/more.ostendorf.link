@@ -1,0 +1,27 @@
+/*
+ * The bars of the legal pages. The imprint and the privacy page keep the shared surfaces and
+ * text colours, but the shared accent is a violet, and the header and the footer would carry it
+ * in the theme switch, the language links, the footer links and the focus ring. So here the
+ * accent roles take the neutral text colour, as on the development page: a selected control is
+ * the inverted pair of text and surface, and no violet or pink reaches a bar.
+ *
+ * The roles sit on the root, so they reach the page text too. The links of the legal texts are
+ * coloured by the accent, so they are underlined here, which keeps them apart from the text
+ * without a hue. bars.test.ts checks the contrast and that no shared accent colour is left.
+ *
+ * The selector is one attribute stronger than the theme's :root[data-theme='link'], so the
+ * order of the files does not decide.
+ */
+
+:root[data-theme]:has(.lg-root) {
+  --color-accent-text: var(--color-text);
+  --color-accent-strong: var(--color-text);
+  --color-accent-on: var(--color-surface);
+  --color-accent-subtle: var(--color-surface-hover);
+  --color-focus: var(--color-text);
+}
+
+.lg-root a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

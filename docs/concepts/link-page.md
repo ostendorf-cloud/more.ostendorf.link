@@ -45,8 +45,31 @@
 - The root, `/de`, `/en` and the legal aliases redirect server side. `/` goes to the language
   first, then the language root goes to the vtech page, so the root takes two hops.
 - govue has one theme per site and one light and dark switch. The profiles share the `link`
-  theme and add their own colours as `light-dark()` custom properties in site CSS. Only
+  theme and add their own colours as `light-dark()` custom properties in site CSS. The
   decoration lives there: stage, beams, equalizer, prompt and cursor.
+- The profile switch is a two position slider in the govue header, next to the light and dark
+  switch. It is a `nav` with one real link per profile, so it works without script and in a
+  prerendered page. The current link carries `aria-current="page"`. A click slides the thumb
+  for 180 ms and then follows the link. Under `prefers-reduced-motion` it follows at once.
+  If the load never completes, the thumb returns after three seconds, on a return to the tab
+  and on a restore from the back forward cache. The switch is at most 26rem wide. It shows
+  the full names from 24rem of content width, the track minus its padding and border, and the
+  short ones below that.
+- The header and the footer are govue's and are not copied. The profile files remap the shared
+  role tokens (surface, border, text and the accent roles) on the root, in
+  `:root[data-theme]:has(.vt-root)` and `:root[data-theme]:has(.dv-root)`. So the bars carry
+  the page background and text in light and dark and a border sets them apart. The accent
+  roles map to cyan on the vtech page and to the text colour on the dev page, so no violet,
+  pink or red of the shared theme reaches a bar. `web/src/styles/bars.test.ts` checks the
+  colours, 4.5:1 contrast in all four combinations and that exclusion.
+- The imprint and privacy pages keep the shared surfaces and text colours. `legal.css` maps
+  the accent roles to the neutral text colour there too, as on the dev page, so their bars
+  carry no violet. Their text links are underlined, because the accent no longer sets them
+  apart by colour.
+- The shared accent is the violet of the vtech brand, and the theme's danger colours are pink.
+  govue has no header text token and no footer tokens, so the roles are the only way in. A
+  govue change would add `--color-header-text`, `--color-footer-bg`, `--color-footer-border`
+  and a footer link token, and the remap could shrink to those.
 - The page counts views with the shared Umami integration. The chart copies the siblings.
 - The chart carries a default deny NetworkPolicy and runs as user 65532.
 
@@ -66,8 +89,11 @@
 - Which email do the legal pages name as the contact? The build assumes `simon@ostendorf.dev`.
 - The owner reviews the legal texts. They are not legal advice.
 - Which favicon artwork does the page use? A neutral placeholder ships first. The theme seeds are set.
-- The `theme-color` meta tag is the shared background, so it differs slightly from the profile
-  backgrounds. Is that acceptable, or does each profile need its own value?
+- The `theme-color` meta tag is the shared background, so it differs from the profile bars. The
+  owner wants a value per profile and mode, equal to the bar colours. govue v0.12.0 cannot do
+  it: `Config.ThemeColor` and `ThemeColorDark` are one pair per site, written into every page,
+  and a page that carries a theme-color tag of its own is refused. It needs a govue change, such
+  as a per route pair in `frontend.Config` that the head injection uses.
 - The dev tagline is "DevOps & Cloud Engineer", taken from the old page without the employer.
 - Which file name does the download use? Proposal: `simon-ostendorf.vcf` at `/contact.vcf`.
 - Which phone type does the VCF carry? The build writes none.

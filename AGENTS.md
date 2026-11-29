@@ -49,18 +49,30 @@ node "$(go list -m -f '{{.Dir}}' github.com/ostendorf-cloud/govue)/web/scripts/g
 
 The seeds are set, a violet accent on a blue grey neutral. The favicon artwork is still a
 placeholder until the owner decides. `themeColorLight` and `themeColorDark` in
-`cmd/website/site.go` equal the `--color-bg` pair in `link.css`, and a test pins that.
+`cmd/website/site.go` equal the `--color-bg` pair in `link.css`, and a test pins that. govue
+takes one pair per site, so the profile pages cannot carry their own, see the concept doc.
 
 ## The profiles
 
 - Routes are `/de/vtech`, `/en/vtech`, `/de/dev` and `/en/dev`. `/de` and `/en` redirect to the
   vtech page through govue's `Config.Redirects` in `site.go`. `/` goes to the language first.
 - `VtechPage.vue` lists the `event` group, `DevPage.vue` the `dev` group. Both keep the VCF
-  download and link to the other profile in the same language.
+  download. They pass `profile` to `AppLayout`, which shows the profile switch in the header.
+- The profile switch is `ProfileSwitch.vue`, a slider of two real links in the govue header
+  nav slot, styled in `web/src/styles/profile-switch.css`. The click slides the thumb for 180 ms,
+  then follows the link, at once under `prefers-reduced-motion`.
 - govue holds one theme per site and one light and dark switch. So the profiles do not have
-  themes of their own. `web/src/styles/vtech.css` and `dev.css` hold only the decoration, as
+  themes of their own. `web/src/styles/vtech.css` and `dev.css` hold the decoration, as
   `light-dark()` custom properties on `:root:has(.vt-root)` and `:root:has(.dv-root)`.
-- Every animation stops in the `prefers-reduced-motion` block of its file. A test checks that.
+- The header and the footer are govue's and are never copied. Each profile file remaps the
+  shared role tokens in `:root[data-theme]:has(.vt-root)` and `:root[data-theme]:has(.dv-root)`,
+  so the bars take the page background and text, and a border separates them. The accent roles
+  never map to the violet or danger colours of `link.css`. `web/src/styles/bars.test.ts` checks
+  that, the 4.5:1 contrast in four combinations, and that every role a bar uses is mapped.
+  `web/src/styles/legal.css` does the same for the legal pages: the accent roles take the
+  neutral text colour, and the legal text links are underlined instead of violet.
+- Every animation and transition stops in the `prefers-reduced-motion` block of its file. A
+  test checks that.
 
 ## The legal texts follow the site
 

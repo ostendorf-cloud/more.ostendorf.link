@@ -7,5 +7,7 @@
 @import './theme/link.css';
 @import './styles/vtech.css';
 @import './styles/dev.css';
+@import './styles/legal.css';
+@import './styles/profile-switch.css';
 
 @source '../node_modules/@ostendorf-cloud/govue/src';
