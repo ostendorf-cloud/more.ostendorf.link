@@ -193,6 +193,35 @@ describe('the profile switch', () => {
         expect(track).toHaveAttribute('data-position', 'vtech')
       })
 
+      it('ignores a tab that goes hidden during the slide and still follows the link', async () => {
+        vi.useFakeTimers()
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+        const navigate = vi.fn()
+        const { container } = renderSwitch('vtech', 'en', navigate)
+        await user.click(screen.getByRole('link', { name: 'Development' }))
+        vi.advanceTimersByTime(SLIDE_MS / 2)
+        const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+        document.dispatchEvent(new Event('visibilitychange'))
+        await nextTick()
+        expect(container.querySelector('.ps')).toHaveAttribute('data-position', 'dev')
+        vi.advanceTimersByTime(SLIDE_MS / 2)
+        expect(navigate).toHaveBeenCalledExactlyOnceWith('/en/dev')
+        state.mockRestore()
+      })
+
+      it('keeps the thumb while the tab is hidden and puts it back when it shows again', async () => {
+        const { track } = await slideAndStay()
+        const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+        document.dispatchEvent(new Event('visibilitychange'))
+        await nextTick()
+        expect(track).toHaveAttribute('data-position', 'dev')
+        state.mockReturnValue('visible')
+        document.dispatchEvent(new Event('visibilitychange'))
+        await nextTick()
+        expect(track).toHaveAttribute('data-position', 'vtech')
+        state.mockRestore()
+      })
+
       it('keeps the thumb during the slide when the tab stays visible', async () => {
         vi.useFakeTimers()
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
