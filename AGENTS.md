@@ -49,7 +49,8 @@ node "$(go list -m -f '{{.Dir}}' github.com/ostendorf-cloud/govue)/web/scripts/g
 
 The seeds are set, a violet accent on a blue grey neutral. The favicon artwork is still a
 placeholder until the owner decides. `themeColorLight` and `themeColorDark` in
-`cmd/website/site.go` equal the `--color-bg` pair in `link.css`, and a test pins that.
+`cmd/website/site.go` equal the `--color-bg` pair in `link.css`, and a test pins that. govue
+takes one pair per site, so the profile pages cannot carry their own, see the concept doc.
 
 ## The profiles
 
@@ -68,6 +69,8 @@ placeholder until the owner decides. `themeColorLight` and `themeColorDark` in
   so the bars take the page background and text, and a border separates them. The accent roles
   never map to the violet or danger colours of `link.css`. `web/src/styles/bars.test.ts` checks
   that, the 4.5:1 contrast in four combinations, and that every role a bar uses is mapped.
+  `web/src/styles/legal.css` does the same for the legal pages: the accent roles take the
+  neutral text colour, and the legal text links are underlined instead of violet.
 - Every animation and transition stops in the `prefers-reduced-motion` block of its file. A
   test checks that.
 

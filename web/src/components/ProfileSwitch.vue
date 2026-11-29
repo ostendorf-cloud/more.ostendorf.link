@@ -21,6 +21,8 @@ const props = defineProps<{
 
 /** The thumb transition in profile-switch.css, in milliseconds. */
 const SLIDE_MS = 180
+/** How long a followed link may take before the switch assumes the load did not happen. */
+const RECOVER_MS = 3000
 
 const profiles: readonly Profile[] = ['vtech', 'dev']
 
@@ -58,17 +60,38 @@ function onClick(event: MouseEvent, profile: Profile): void {
     return
   }
   target.value = profile
-  timer = setTimeout(() => go(href), SLIDE_MS)
+  timer = setTimeout(() => {
+    go(href)
+    // A load that never completes, because the visitor stopped it or the server is away, leaves
+    // this page in place. A page that does unload takes the timer with it.
+    timer = setTimeout(reset, RECOVER_MS)
+  }, SLIDE_MS)
+}
+
+/** Puts the thumb back under the current profile and takes any pending timer away. */
+function reset(): void {
+  clearTimeout(timer)
+  timer = undefined
+  target.value = null
 }
 
 // A page restored from the back forward cache still holds the finished slide.
 function onPageShow(event: PageTransitionEvent): void {
-  if (event.persisted) target.value = null
+  if (event.persisted) reset()
 }
 
-onMounted(() => window.addEventListener('pageshow', onPageShow))
+// A visitor who comes back to a tab after a stopped or failed load gets a working switch.
+function onVisibilityChange(): void {
+  if (document.visibilityState === 'visible' && target.value !== null) reset()
+}
+
+onMounted(() => {
+  window.addEventListener('pageshow', onPageShow)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('pageshow', onPageShow)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
   clearTimeout(timer)
 })
 </script>

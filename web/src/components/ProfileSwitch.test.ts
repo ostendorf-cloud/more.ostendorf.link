@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { createGovueI18n } from '@ostendorf-cloud/govue'
+import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { siteMessages } from '@/lib/texts'
@@ -16,6 +17,7 @@ const names = {
 } as const
 
 const SLIDE_MS = 180
+const RECOVER_MS = 3000
 
 function renderSwitch(current: Profile, locale: Lang, navigate?: (href: string) => void) {
   return render(ProfileSwitch, {
@@ -149,6 +151,56 @@ describe('the profile switch', () => {
       vi.advanceTimersByTime(SLIDE_MS * 2)
       expect(navigate).not.toHaveBeenCalled()
       expect(container.querySelector('.ps')).toHaveAttribute('data-position', 'vtech')
+    })
+
+    describe('when the load never completes', () => {
+      // The fake navigate leaves the page in place, as a stopped load does.
+      async function slideAndStay() {
+        vi.useFakeTimers()
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+        const navigate = vi.fn()
+        const { container } = renderSwitch('vtech', 'en', navigate)
+        await user.click(screen.getByRole('link', { name: 'Development' }))
+        vi.advanceTimersByTime(SLIDE_MS)
+        expect(navigate).toHaveBeenCalledTimes(1)
+        const track = container.querySelector('.ps')
+        expect(track).toHaveAttribute('data-position', 'dev')
+        return { user, navigate, track }
+      }
+
+      it('puts the thumb back and works again after the recovery time', async () => {
+        const { user, navigate, track } = await slideAndStay()
+        vi.advanceTimersByTime(RECOVER_MS)
+        await nextTick()
+        expect(track).toHaveAttribute('data-position', 'vtech')
+        await user.click(screen.getByRole('link', { name: 'Development' }))
+        vi.advanceTimersByTime(SLIDE_MS)
+        expect(navigate).toHaveBeenCalledTimes(2)
+        expect(navigate).toHaveBeenLastCalledWith('/en/dev')
+      })
+
+      it('puts the thumb back when the visitor returns to the tab', async () => {
+        const { track } = await slideAndStay()
+        document.dispatchEvent(new Event('visibilitychange'))
+        await nextTick()
+        expect(track).toHaveAttribute('data-position', 'vtech')
+      })
+
+      it('puts the thumb back when the page comes from the back forward cache', async () => {
+        const { track } = await slideAndStay()
+        window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+        await nextTick()
+        expect(track).toHaveAttribute('data-position', 'vtech')
+      })
+
+      it('keeps the thumb during the slide when the tab stays visible', async () => {
+        vi.useFakeTimers()
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+        const { container } = renderSwitch('vtech', 'en', vi.fn())
+        await user.click(screen.getByRole('link', { name: 'Development' }))
+        vi.advanceTimersByTime(SLIDE_MS / 2)
+        expect(container.querySelector('.ps')).toHaveAttribute('data-position', 'dev')
+      })
     })
 
     it('leaves a modified click to the browser', async () => {

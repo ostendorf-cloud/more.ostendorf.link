@@ -3,10 +3,12 @@
  * slides under the active name. It draws only with the shared role tokens, which vtech.css and
  * dev.css map to the colours of their profile, so one rule set serves both pages.
  *
- * The track fills the room the header leaves it, up to 26rem. It is its own container: with
- * 26rem or more it shows the full profile names, below that the short ones. The long German
- * name does not fit next to the brand, the theme switch and the language links of a narrow
- * header, and a header that wraps below 480px gives the switch a row of its own.
+ * The track fills the room the header leaves it, up to 26rem. It is its own container, and a
+ * container query measures the content box, which is 6px less than the track (two paddings and
+ * two borders). So with 24rem of content, a track of about 24.4rem, it shows the full profile
+ * names, below that the short ones. The long German name does not fit next to the brand, the
+ * theme switch and the language links of a narrow header, and a header that wraps below 480px
+ * gives the switch a row of its own. bars.test.ts checks that the threshold can be reached.
  *
  * The thumb transition and the colour change stop under prefers-reduced-motion (end of file),
  * and the script then follows the link at once, see ProfileSwitch.vue.
@@ -17,7 +19,6 @@
   display: grid;
   width: 100%;
   max-width: 26rem;
-  min-height: 2.75rem;
   grid-template-columns: 1fr 1fr;
   padding: 2px;
   border: 1px solid var(--color-border-strong);
@@ -47,7 +48,7 @@
   z-index: 1;
   display: flex;
   min-width: 0;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   align-items: center;
   justify-content: center;
   padding: 0 0.5rem;
@@ -81,7 +82,7 @@
   display: none;
 }
 
-@container (min-width: 26rem) {
+@container (min-width: 24rem) {
   .ps-full {
     display: block;
   }
