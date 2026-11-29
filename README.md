@@ -5,10 +5,16 @@ The link page of Simon Ostendorf with a download of the contact data.
 ## What it does
 
 A Go service serves a Vue 3 single page application built on the organisation's own `govue`
-framework. The page lists links in two groups, event technology and development. Each link has
-an icon and a handle line. A button downloads a VCF 3.0 contact card with name, phone, email and
-website. The site has its own imprint and privacy pages in German and English, light and dark
-mode, and a footer on every page.
+framework. Two profile pages list the links, one for event technology and one for development.
+Each has its own look and links to the other one. Each link has an icon and a handle line. A button
+downloads a VCF 3.0 contact card with name, phone, email and website. The site has its own imprint
+and privacy pages in German and English, light and dark mode, and a footer on every page.
+
+| Route | Page |
+| --- | --- |
+| `/de/vtech`, `/en/vtech` | Event technology |
+| `/de/dev`, `/en/dev` | Development |
+| `/`, `/de`, `/en` | Redirect to the event technology page of the language |
 
 The design and its open questions are in `docs/concepts/link-page.md` and
 `docs/adr/0001-serve-the-link-page-and-vcf-from-one-go-binary.md`.
@@ -63,8 +69,8 @@ runtime stage) and serves the page at `http://localhost:8080`. `docker-compose.y
 development only. See `charts/more-ostendorf-link/README.md` for a cluster installation.
 
 `scripts/smoke-test-image.sh <image-ref>` starts a built image and asserts the admin and the
-public listener, the contact card headers and the legal redirects. The `docker-build` job in
-`.github/workflows/checks.yaml` runs it on `linux/amd64` and `linux/arm64`.
+public listener, the profile pages, the contact card headers and the redirects. The
+`docker-build` job in `.github/workflows/checks.yaml` runs it on `linux/amd64` and `linux/arm64`.
 
 ## Development
 
