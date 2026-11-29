@@ -34,7 +34,7 @@ imagemagick = "7.1.2_31"
 # "postinstall" copies the release directory into Helm's plugin folder, never through Helm's
 # own installer. "rename_exe" keeps the OS and architecture suffix plugin.yaml looks for.
 [tools."github:helm-unittest/helm-unittest"]
-version = "1.2.1"
+version = "1.3.0"
 depends = ["helm"]
 postinstall = "rm -rf \"$(helm env HELM_PLUGINS)/helm-unittest\" && mkdir -p \"$(helm env HELM_PLUGINS)\" && cp -r \"$MISE_TOOL_INSTALL_PATH\" \"$(helm env HELM_PLUGINS)/helm-unittest\""
 
