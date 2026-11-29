@@ -30,8 +30,13 @@ export const siteMessages: Record<'de' | 'en', MessageTree> = {
         },
       },
       switch: {
-        toDev: 'Entwicklung ansehen',
-        toVtech: 'Veranstaltungstechnik ansehen',
+        label: 'Profil',
+        vtech: 'Veranstaltungstechnik',
+        dev: 'Entwicklung',
+        short: {
+          vtech: 'Technik',
+          dev: 'Dev',
+        },
       },
       kind: {
         website: 'Webseite',
@@ -78,8 +83,13 @@ export const siteMessages: Record<'de' | 'en', MessageTree> = {
         },
       },
       switch: {
-        toDev: 'See development',
-        toVtech: 'See event technology',
+        label: 'Profile',
+        vtech: 'Event technology',
+        dev: 'Development',
+        short: {
+          vtech: 'Event',
+          dev: 'Dev',
+        },
       },
       kind: {
         website: 'Website',

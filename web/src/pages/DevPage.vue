@@ -3,7 +3,6 @@ import { GovuePage, useLanguage } from '@ostendorf-cloud/govue'
 
 import AppLayout from '@/components/AppLayout.vue'
 import LinkIcon from '@/components/LinkIcon.vue'
-import ProfileSwitch from '@/components/ProfileSwitch.vue'
 import VcfDownload from '@/components/VcfDownload.vue'
 import { groupOf, labelOf } from '@/lib/links'
 
@@ -13,12 +12,10 @@ const group = groupOf('dev')
 </script>
 
 <template>
-  <AppLayout path="/dev">
+  <AppLayout path="/dev" profile="dev">
     <GovuePage>
       <div class="dv-root">
         <div class="dv-card">
-          <div class="dv-switch"><ProfileSwitch to="vtech" /></div>
-
           <!-- The prompt is a picture of a shell, not text to read: a screen reader gets the h1. -->
           <p class="dv-prompt" aria-hidden="true">
             <span class="dv-prompt-user">simon@ostendorf</span><span>:~$</span>{{ ' '

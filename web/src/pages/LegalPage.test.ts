@@ -46,6 +46,11 @@ describe('LegalPage', () => {
     expect(links).toContain('/de/privacy')
   })
 
+  it('shows no profile switch, the page has no profile', () => {
+    renderLegal('imprint', 'en')
+    expect(screen.queryByRole('navigation', { name: 'Profile' })).toBeNull()
+  })
+
   it('names no dispute resolution', () => {
     const { container } = renderLegal('imprint', 'de')
     expect(container.textContent?.toLowerCase()).not.toContain('streitbeilegung')

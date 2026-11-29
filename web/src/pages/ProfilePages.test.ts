@@ -38,8 +38,8 @@ const profiles = [
     other: 'dev',
     root: 'vt-root',
     navName: { de: 'Veranstaltungstechnik', en: 'Event technology' },
+    current: 'vtech',
     switchTo: 'dev',
-    switchText: { de: 'Entwicklung ansehen', en: 'See development' },
   },
   {
     name: 'dev',
@@ -48,14 +48,19 @@ const profiles = [
     other: 'event',
     root: 'dv-root',
     navName: { de: 'Entwicklung', en: 'Development' },
+    current: 'dev',
     switchTo: 'vtech',
-    switchText: { de: 'Veranstaltungstechnik ansehen', en: 'See event technology' },
   },
 ] as const
 
+const switchNames = {
+  de: { label: 'Profil', vtech: 'Veranstaltungstechnik', dev: 'Entwicklung' },
+  en: { label: 'Profile', vtech: 'Event technology', dev: 'Development' },
+} as const
+
 describe.each(profiles)(
   'the $name profile',
-  ({ page, group, other, root, navName, switchTo, switchText }) => {
+  ({ page, group, other, root, navName, current, switchTo }) => {
     it.each(['de', 'en'] as const)('lists the links of its group in %s', (locale) => {
       renderPage(page, locale)
       const nav = screen.getByRole('navigation', { name: navName[locale] })
@@ -66,10 +71,35 @@ describe.each(profiles)(
       for (const href of hrefsOf(other)) expect(hrefs).not.toContain(href)
     })
 
-    it.each(['de', 'en'] as const)('links the other profile in %s', (locale) => {
-      renderPage(page, locale)
-      const link = screen.getByRole('link', { name: switchText[locale] })
-      expect(link).toHaveAttribute('href', `/${locale}/${switchTo}`)
+    it.each(['de', 'en'] as const)('has the profile switch in the header in %s', (locale) => {
+      const { container } = renderPage(page, locale)
+      // The vtech hero is a header element too, so the bar is the first one.
+      const header = container.querySelector('header') as HTMLElement
+      const nav = within(header).getByRole('navigation', { name: switchNames[locale].label })
+      const names = switchNames[locale]
+      // The current position is announced, the other one leads to the other profile.
+      expect(within(nav).getByRole('link', { name: names[current] })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      const to = within(nav).getByRole('link', { name: names[switchTo] })
+      expect(to).toHaveAttribute('href', `/${locale}/${switchTo}`)
+      expect(to).not.toHaveAttribute('aria-current')
+    })
+
+    it('has the switch in the header and not in the page', () => {
+      const { container } = renderPage(page, 'en')
+      expect(screen.getAllByRole('navigation', { name: 'Profile' })).toHaveLength(1)
+      expect(container.querySelector('main [data-position]')).toBeNull()
+    })
+
+    it('keeps the theme switch and the language switch next to it', () => {
+      const { container } = renderPage(page, 'en')
+      const header = container.querySelector('header') as HTMLElement
+      expect(within(header).getAllByRole('button').length).toBeGreaterThan(0)
+      // govue draws the language switch twice, once for the narrow and once for the wide bar.
+      expect(within(header).getAllByRole('group', { name: /language/i }).length).toBeGreaterThan(0)
+      expect(within(header).getAllByRole('navigation', { name: 'Profile' })).toHaveLength(1)
     })
 
     it('keeps the contact download', () => {
