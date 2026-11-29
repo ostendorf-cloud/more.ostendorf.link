@@ -114,13 +114,20 @@ describe.each([
     const block = code.slice(at)
     // Every selector that runs an animation, outside the block and outside a keyframe step.
     const animated = [...rest.matchAll(/([^{}]+)\{[^{}]*\banimation(?:-name)?\s*:[^;{}]*;/g)]
-      .map((m) => (m[1] ?? '').trim())
-      .filter((sel) => !/^(from|to|\d+%)/.test(sel))
+      .flatMap((m) => (m[1] ?? '').split(','))
+      .map((sel) => sel.trim())
+      .filter((sel) => sel !== '' && !/^(from|to|\d+%)/.test(sel))
     expect(animated.length).toBeGreaterThan(0)
-    // The selectors are written without their pseudo classes in the block, so compare the
-    // class of the subject.
+    // The block writes its selectors without the pseudo classes, so compare the class of the
+    // last compound part that has one. `.vt-link:hover .vt-meter span` is checked as
+    // `.vt-meter`, the element that animates, not as `.vt-link`, which the block holds for
+    // its transition rule.
     for (const selector of animated) {
-      const subject = /\.[a-z-]+/.exec(selector)?.[0]
+      const subject = selector
+        .split(/\s+/)
+        .reverse()
+        .map((part) => /\.[a-z][a-z0-9-]*/.exec(part)?.[0])
+        .find((cls) => cls !== undefined)
       expect(subject, selector).toBeDefined()
       expect(block, `${selector} is not stopped`).toContain(subject)
     }
