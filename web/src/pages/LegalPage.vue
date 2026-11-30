@@ -25,7 +25,8 @@ const text = computed(() => texts[props.page][locale.value === 'de' ? 'de' : 'en
 
 <template>
   <AppLayout :path="`/${page}`">
-    <!-- lg-root marks the page for legal.css, which keeps the violet accent off the bars. -->
+    <!-- lg-root marks the page for legal.css: the neutral look, and the growth that keeps the
+         footer at the bottom, because this wrapper hides main from govue's #app > main rule. -->
     <div class="lg-root">
       <GovueLegalPage :page="page" :skip-link="false" :language-switch="false">
         <component :is="text" />

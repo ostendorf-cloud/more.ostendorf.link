@@ -75,10 +75,15 @@
   roles map to cyan on the vtech page and to the text colour on the dev page, so no violet,
   pink or red of the shared theme reaches a bar. `web/src/styles/bars.test.ts` checks the
   colours, 4.5:1 contrast in all four combinations and that exclusion.
-- The imprint and privacy pages keep the shared surfaces and text colours. `legal.css` maps
-  the accent roles to the neutral text colour there too, as on the dev page, so their bars
-  carry no violet. Their text links are underlined, because the accent no longer sets them
-  apart by colour.
+- The imprint and privacy pages are neutral, in the family of the dev page. `legal.css` maps
+  the background, surface, border and text roles to greys in light and dark, and the accent
+  roles to the text colour. So no violet or pink shows on the page, the bars or below the
+  footer. Their text links are underlined, because the accent no longer sets them apart by
+  colour.
+- The footer sits at the bottom of a short legal page and below the text of a long one.
+  govue's `#app` is a column of at least the window height, and only a direct child `main`
+  grows. The legal wrapper hides `main`, so `.lg-root` grows in its place. `legal.test.ts`
+  checks the greys, the 4.5:1 contrast and this layout.
 - The shared accent is the violet of the vtech brand, and the theme's danger colours are pink.
   govue has no header text token and no footer tokens, so the roles are the only way in. A
   govue change would add `--color-header-text`, `--color-footer-bg`, `--color-footer-border`
