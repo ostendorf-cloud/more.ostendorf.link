@@ -346,8 +346,9 @@ import { OPERATOR, STORAGE } from './operator'
           This website sets a single cookie, and only once you switch the language with the link in
           the header. It is named <code>{{ STORAGE.languageCookie }}</code>, holds only the chosen
           language code and lasts one year. Your browser sends it with requests to this website. Our
-          server reads it only to forward you to the chosen language when you open the start
-          address. It serves no recognition and no statistics. Without a language switch it is not
+          server reads it only to forward you to the chosen language when you open the start address
+          or the addresses of the imprint and the privacy policy without a language (/imprint and
+          /privacy). It serves no recognition and no statistics. Without a language switch it is not
           set. It only applies your express choice, so we do not ask for consent for it and show no
           cookie banner. You can delete the cookie at any time in your browser settings.
         </p>
@@ -446,9 +447,12 @@ import { OPERATOR, STORAGE } from './operator'
           place.
         </p>
         <p>
-          This rate limiting applies to every request to this website: to page views, to the design
-          and image files that belong to them, to the files search engines read, to the contact file
-          and to requests for addresses that do not exist on this website.
+          This rate limiting applies to requests to this website: to page views, to the design and
+          image files that belong to them, to the files search engines read, to the contact file and
+          to requests for addresses that do not exist on this website. Requests with an invalidly
+          built address are not counted (for example with an encoded slash or percent sign, with a
+          dot at the start of a path segment or with an empty path segment). Our server answers them
+          at once with "not found"; they appear only in the access log.
         </p>
         <p>
           This processing is carried out on the basis of Art. 6(1)(f) GDPR. We have a legitimate
@@ -497,11 +501,13 @@ import { OPERATOR, STORAGE } from './operator'
           individual visitors, takes place.
         </p>
         <p>
-          A view is counted after an HTML page was served successfully. The contact file, redirects,
-          error pages and files such as scripts and images are not counted. Also not recorded are
-          requests where your browser sends the "Do Not Track" (DNT) or "Global Privacy Control"
-          (GPC) signal, requests your browser merely preloads, requests by bots and requests from
-          private address ranges.
+          A view is counted after an HTML page was served successfully, also when your browser only
+          has a cached page revalidated and our server answers "not modified". The contact file,
+          redirects, error pages and files such as scripts and images are not counted. Also not
+          recorded are requests where your browser sends the "Do Not Track" (DNT) or "Global Privacy
+          Control" (GPC) signal, requests your browser merely preloads, requests your browser does
+          not mark as a page visit (for example fetches by a script or inside an embedded frame),
+          requests by bots and requests from private address ranges.
         </p>
         <p>
           The statistics data is automatically deleted after 14 months. In the backup copies of the

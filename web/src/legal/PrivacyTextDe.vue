@@ -362,11 +362,12 @@ import { OPERATOR, STORAGE } from './operator'
           Diese Website setzt nur ein einziges Cookie, und das erst, wenn Sie die Sprache über den
           Link in der Kopfzeile wechseln. Es heißt <code>{{ STORAGE.languageCookie }}</code>,
           enthält nur den gewählten Sprachcode und gilt ein Jahr. Ihr Browser sendet es bei Anfragen
-          an diese Website mit. Unser Server liest es nur, um Sie beim Aufruf der Startadresse in
-          die gewählte Sprache zu leiten. Es dient keiner Wiedererkennung und keiner Statistik. Ohne
-          Ihren Sprachwechsel wird es nicht gesetzt. Es setzt nur Ihre ausdrückliche Wahl um,
-          deshalb fragen wir dafür keine Einwilligung ab und zeigen kein Cookie-Banner an. Sie
-          können das Cookie jederzeit in den Einstellungen Ihres Browsers löschen.
+          an diese Website mit. Unser Server liest es nur, um Sie beim Aufruf der Startadresse oder
+          der Adressen des Impressums und der Datenschutzerklärung ohne Sprachangabe (/imprint und
+          /privacy) in die gewählte Sprache zu leiten. Es dient keiner Wiedererkennung und keiner
+          Statistik. Ohne Ihren Sprachwechsel wird es nicht gesetzt. Es setzt nur Ihre ausdrückliche
+          Wahl um, deshalb fragen wir dafür keine Einwilligung ab und zeigen kein Cookie-Banner an.
+          Sie können das Cookie jederzeit in den Einstellungen Ihres Browsers löschen.
         </p>
       </div>
 
@@ -466,9 +467,13 @@ import { OPERATOR, STORAGE } from './operator'
           automatisch; eine darüberhinausgehende Aufbewahrung findet nicht statt.
         </p>
         <p>
-          Diese Ratenbegrenzung gilt für alle Anfragen an diese Website: für Seitenaufrufe, für die
+          Diese Ratenbegrenzung gilt für Anfragen an diese Website: für Seitenaufrufe, für die
           zugehörigen Design- und Bilddateien, für die Dateien, die Suchmaschinen auslesen, für die
-          Kontaktdatei und für Anfragen an Adressen, die es auf dieser Website nicht gibt.
+          Kontaktdatei und für Anfragen an Adressen, die es auf dieser Website nicht gibt. Nicht
+          gezählt werden Anfragen mit einer ungültig aufgebauten Adresse (zum Beispiel mit
+          verschlüsseltem Schrägstrich oder Prozentzeichen, mit Punkt am Anfang eines Pfadteils oder
+          mit leerem Pfadteil). Unser Server beantwortet sie sofort mit „nicht gefunden“; sie
+          erscheinen nur im Zugriffsprotokoll.
         </p>
         <p>
           Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein
@@ -519,10 +524,13 @@ import { OPERATOR, STORAGE } from './operator'
           Daten oder eine Identifizierung einzelner Besucher findet nicht statt.
         </p>
         <p>
-          Gezählt wird, nachdem eine HTML-Seite erfolgreich ausgeliefert wurde. Die Kontaktdatei,
-          Weiterleitungen, Fehlerseiten und Dateien wie Skripte und Bilder werden nicht gezählt.
-          Nicht erfasst werden außerdem Aufrufe, bei denen Ihr Browser das Signal „Do Not Track“
-          (DNT) oder „Global Privacy Control“ (GPC) sendet, Aufrufe, die Ihr Browser nur vorab lädt,
+          Gezählt wird, nachdem eine HTML-Seite erfolgreich ausgeliefert wurde, auch wenn Ihr
+          Browser eine zwischengespeicherte Seite nur neu prüfen lässt und unser Server mit „nicht
+          geändert“ antwortet. Die Kontaktdatei, Weiterleitungen, Fehlerseiten und Dateien wie
+          Skripte und Bilder werden nicht gezählt. Nicht erfasst werden außerdem Aufrufe, bei denen
+          Ihr Browser das Signal „Do Not Track“ (DNT) oder „Global Privacy Control“ (GPC) sendet,
+          Aufrufe, die Ihr Browser nur vorab lädt, Aufrufe, die Ihr Browser nicht als Seitenaufruf
+          kennzeichnet (zum Beispiel Abrufe durch ein Skript oder in einem eingebetteten Rahmen),
           Aufrufe durch Bots und Anfragen aus privaten Adressbereichen.
         </p>
         <p>

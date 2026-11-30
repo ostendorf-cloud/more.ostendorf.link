@@ -140,39 +140,66 @@ describe('the privacy policy', () => {
     }
   })
 
-  it.each([
-    ['de', ['30 Tagen', '14 Monaten', '15 Tage', 'Art. 6 Abs. 1 lit. f DSGVO']],
-    ['en', ['30 days', '14 months', '15 days', 'Art. 6(1)(f) GDPR']],
-  ] as const)(
-    'keeps the retention periods and the legal basis of ostendorf.tech in %s',
-    (locale, facts) => {
-      const text = textOf('privacy', locale)
-      for (const fact of facts) {
-        expect(text).toContain(fact)
-      }
-    },
-  )
-
+  // Each pin is a whole clause, so a changed figure or a flipped negation fails it. A bare
+  // figure such as "30 Tagen" would still match the second place it appears in.
   it.each([
     [
       'de',
-      ['Es entsteht nur der Eintrag', 'ohne Skript in Ihrem Browser', '/24', '/48', 'Do Not Track'],
+      [
+        // retention and legal basis of ostendorf.tech
+        'und spätestens nach 30 Tagen automatisch gelöscht. Die einzige Ausnahme von diesen 30 Tagen:',
+        'Die Statistikdaten werden nach 14 Monaten automatisch gelöscht. In den Sicherungskopien der Datenbank bleiben sie danach noch bis zu 15 Tage erhalten.',
+        'Die Erfassung dieser Daten erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO.',
+        // the one cookie
+        'enthält nur den gewählten Sprachcode und gilt ein Jahr.',
+        'beim Aufruf der Startadresse oder der Adressen des Impressums und der Datenschutzerklärung ohne Sprachangabe (/imprint und /privacy) in die gewählte Sprache zu leiten.',
+        // the application log
+        'IP-Adresse in voller Länge.',
+        'Nicht erfasst werden im Zugriffsprotokoll der Anwendung der Browsertyp Ihres Geräts (User-Agent) und eine etwaige Referrer-URL.',
+        // the rate limit
+        'Bei IPv6 zählt er je Netz, nach den ersten 64 Bit der Adresse.',
+        'Dieser Zähler existiert ausschließlich im Arbeitsspeicher unseres Servers.',
+        'Nicht gezählt werden Anfragen mit einer ungültig aufgebauten Adresse',
+        // the server side counting
+        'Umami läuft nicht in Ihrem Browser: Es wird kein Skript geladen, kein Cookie gesetzt',
+        'gekürzt auf das Netz /24 (IPv4) bzw. /48 (IPv6); die vollständige IP-Adresse erhält Umami nicht',
+        'auch wenn Ihr Browser eine zwischengespeicherte Seite nur neu prüfen lässt und unser Server mit „nicht geändert“ antwortet.',
+        'Die Kontaktdatei, Weiterleitungen, Fehlerseiten und Dateien wie Skripte und Bilder werden nicht gezählt.',
+        'Nicht erfasst werden außerdem Aufrufe, bei denen Ihr Browser das Signal „Do Not Track“ (DNT) oder „Global Privacy Control“ (GPC) sendet,',
+        'Aufrufe, die Ihr Browser nur vorab lädt,',
+        'Aufrufe, die Ihr Browser nicht als Seitenaufruf kennzeichnet',
+        'Aufrufe durch Bots und Anfragen aus privaten Adressbereichen.',
+        // the contact file
+        'Es entsteht nur der Eintrag in den Log-Dateien',
+      ],
     ],
     [
       'en',
       [
+        'automatically deleted after 30 days at the latest. The only exception to these 30 days:',
+        'The statistics data is automatically deleted after 14 months. In the backup copies of the database, it remains for up to a further 15 days afterwards.',
+        'This data is collected on the basis of Art. 6(1)(f) GDPR.',
+        'holds only the chosen language code and lasts one year.',
+        'when you open the start address or the addresses of the imprint and the privacy policy without a language (/imprint and /privacy).',
+        'the IP address in full.',
+        "Your device's browser type (user agent) and any referrer URL are not recorded in the application access log.",
+        'For IPv6 it counts per network, by the first 64 bits of the address.',
+        "This counter exists only in our server's memory.",
+        'Requests with an invalidly built address are not counted',
+        'Umami does not run in your browser: no script is loaded, no cookie is set',
+        'shortened to the /24 network (IPv4) or the /48 network (IPv6); Umami does not receive the full IP address',
+        'also when your browser only has a cached page revalidated and our server answers "not modified".',
+        'The contact file, redirects, error pages and files such as scripts and images are not counted.',
+        'Also not recorded are requests where your browser sends the "Do Not Track" (DNT) or "Global Privacy Control" (GPC) signal,',
+        'requests your browser merely preloads,',
+        'requests your browser does not mark as a page visit',
+        'requests by bots and requests from private address ranges.',
         'Only the entry in the log files',
-        'without any script running in your browser',
-        '/24',
-        '/48',
-        'Do Not Track',
       ],
     ],
-  ] as const)('describes the server side counting as it works in %s', (locale, facts) => {
+  ] as const)('pins the claims about what the site collects and keeps in %s', (locale, clauses) => {
     const text = textOf('privacy', locale)
-    for (const fact of facts) {
-      expect(text).toContain(fact)
-    }
+    expect(clauses.filter((clause) => !text.includes(clause))).toEqual([])
   })
 
   it.each(locales)('names every service the page links to in %s', (locale) => {
