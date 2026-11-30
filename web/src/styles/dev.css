@@ -2,10 +2,14 @@
  * The look of the development profile: a dotted background, a shell prompt with a blinking
  * cursor, mono handles and an arrow that moves on hover. It follows the old ostendorf.dev page.
  *
+ * The skeleton, the rows and the spacing are shared with the event technology profile, see
+ * profile.css. This file holds the palette, the --pf-* colour roles of the skeleton and the
+ * details of this page: prompt, cursor, mono text and arrow.
+ *
  * The profile decorates the page and sets the colours of the bars. Light and dark come from the
- * shared govue theme switch: every colour below is a light-dark() pair. The dark half is the old palette, with one change: the
- * accent as text is lightened from #e5262d, which reaches only 4.1:1 on the cards, to #ff4b52.
- * The light half is a paper tone with a deep red accent.
+ * shared govue theme switch: every colour below is a light-dark() pair. The dark half is the
+ * old palette, with one change: the accent as text is lightened from #e5262d, which reaches
+ * only 4.1:1 on the cards, to #ff4b52. The light half is a paper tone with a deep red accent.
  *
  * The palette is set on the root element and the body takes the background, both only when a
  * page carries .dv-root, so the other profile and the legal pages keep the govue surfaces.
@@ -16,6 +20,7 @@
   --dv-bg: light-dark(#f5f1e8, #05070d);
   --dv-panel: light-dark(#fffdf7, #0d1220);
   --dv-panel-hover: light-dark(#ffffff, #121933);
+  --dv-tile: light-dark(#efe9da, #161d33);
   --dv-border: light-dark(rgb(27 26 23 / 0.16), rgb(255 255 255 / 0.08));
   --dv-border-hover: light-dark(rgb(193 18 31 / 0.55), rgb(229 38 45 / 0.55));
   --dv-dot: light-dark(rgb(27 26 23 / 0.08), rgb(255 255 255 / 0.05));
@@ -65,26 +70,36 @@ body:has(.dv-root) {
     var(--dv-bg);
 }
 
+/* The colour roles of the shared skeleton, see profile.css. */
 .dv-root {
-  color: var(--dv-text);
+  --pf-text: var(--dv-text);
+  --pf-muted: var(--dv-muted);
+  --pf-faint: var(--dv-faint);
+  --pf-accent: var(--dv-accent);
+  --pf-panel: var(--dv-panel);
+  --pf-panel-hover: var(--dv-panel-hover);
+  --pf-tile: var(--dv-tile);
+  --pf-border: var(--dv-border);
+  --pf-hover-border: var(--dv-border-hover);
+  --pf-focus: var(--dv-accent);
+  --pf-subtitle-tracking: 0.04em;
+  --pf-handle-font: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
 }
 
-.dv-root a:focus-visible {
-  outline-color: var(--dv-accent);
-}
-
-.dv-card {
-  width: 100%;
-  max-width: 460px;
-  margin: 0 auto;
-}
+/* ---------- The prompt: a picture of a shell, centred above the title ---------- */
 
 .dv-prompt {
-  margin: 0 0 22px;
-  overflow-x: auto;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 14px;
+  overflow: hidden;
+  border: 1px solid var(--dv-border);
+  border-radius: 999px;
+  background: var(--dv-panel);
   color: var(--dv-faint);
   font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
-  font-size: 14px;
+  font-size: 0.85rem;
   white-space: nowrap;
 }
 
@@ -117,90 +132,15 @@ body:has(.dv-root) {
   }
 }
 
-.dv-title {
-  margin: 0 0 6px;
-  color: var(--dv-text);
-  font-size: clamp(28px, 6vw, 38px);
-  font-weight: 700;
+/* ---------- Details of the shared skeleton ---------- */
+
+.dv-root .pf-title {
   letter-spacing: -0.01em;
 }
 
-.dv-tagline {
-  margin: 0 0 32px;
-  color: var(--dv-accent);
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.dv-links {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dv-row,
-.dv-vcf {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border: 1px solid var(--dv-border);
-  border-radius: 12px;
-  background: var(--dv-panel);
-  color: var(--dv-text);
-  text-decoration: none;
-  transition:
-    border-color 160ms ease,
-    background 160ms ease,
-    transform 160ms ease;
-}
-
-.dv-row:hover,
-.dv-row:focus-visible,
-.dv-vcf:hover,
-.dv-vcf:focus-visible {
-  border-color: var(--dv-border-hover);
-  background: var(--dv-panel-hover);
-  transform: translateY(-1px);
-}
-
-.dv-icon {
-  display: flex;
-  flex-shrink: 0;
-  color: var(--dv-muted);
-}
-
-.dv-row:hover .dv-icon,
-.dv-row:focus-visible .dv-icon {
-  color: var(--dv-accent);
-}
-
-.dv-text {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.dv-label {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.dv-handle {
-  overflow: hidden;
-  color: var(--dv-muted);
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* ---------- The arrow at the end of a row ---------- */
 
 .dv-arrow {
-  margin-left: auto;
   color: var(--dv-faint);
   font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
   transition:
@@ -208,31 +148,10 @@ body:has(.dv-root) {
     color 160ms ease;
 }
 
-.dv-row:hover .dv-arrow,
-.dv-row:focus-visible .dv-arrow {
+.pf-row:hover .dv-arrow,
+.pf-row:focus-visible .dv-arrow {
   color: var(--dv-accent);
   transform: translateX(2px);
-}
-
-/* ---------- The contact download ---------- */
-
-.dv-save {
-  margin-top: 28px;
-}
-
-.dv-vcf {
-  justify-content: center;
-  color: var(--dv-accent);
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.dv-hint {
-  margin: 10px 0 0;
-  color: var(--dv-muted);
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
-  font-size: 12px;
 }
 
 /* ---------- Reduced motion: nothing blinks or moves, hover keeps only colour changes. ---------- */
@@ -242,18 +161,12 @@ body:has(.dv-root) {
     animation: none;
   }
 
-  .dv-row,
-  .dv-vcf,
   .dv-arrow {
     transition: none;
   }
 
-  .dv-row:hover,
-  .dv-row:focus-visible,
-  .dv-vcf:hover,
-  .dv-vcf:focus-visible,
-  .dv-row:hover .dv-arrow,
-  .dv-row:focus-visible .dv-arrow {
+  .pf-row:hover .dv-arrow,
+  .pf-row:focus-visible .dv-arrow {
     transform: none;
   }
 }

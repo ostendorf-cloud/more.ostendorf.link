@@ -137,10 +137,19 @@ func TestLinkListsOfTheRealBuild(t *testing.T) {
 					at += i + len(href)
 				}
 				lower := strings.ToLower(body)
-				for _, banned := range []string{"facebook", "ostendorf.tech"} {
+				for _, banned := range []string{"facebook", "ostendorf.tech", "vt-channel"} {
 					if strings.Contains(lower, banned) {
 						t.Errorf("%s mentions %q", path, banned)
 					}
+				}
+				// Both pages are built on the shared skeleton, one row per link.
+				for _, want := range []string{`class="pf-hero"`, `class="pf-links"`, `class="pf-save"`} {
+					if !strings.Contains(body, want) {
+						t.Errorf("%s lacks the shared skeleton part %s", path, want)
+					}
+				}
+				if got := strings.Count(body, `class="pf-row"`); got != len(hrefs) {
+					t.Errorf("%s has %d rows, want %d", path, got, len(hrefs))
 				}
 			})
 		}

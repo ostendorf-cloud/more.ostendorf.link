@@ -10,6 +10,7 @@ import { contrast, over, parseColor, tokenOf } from './colors'
 // The test run starts in web/, as pnpm does for the test script.
 const devCss = readFileSync(resolve('src/styles/dev.css'), 'utf8')
 const vtechCss = readFileSync(resolve('src/styles/vtech.css'), 'utf8')
+const profileCss = readFileSync(resolve('src/styles/profile.css'), 'utf8')
 
 const AA = 4.5
 
@@ -19,7 +20,7 @@ describe.each([
     css: vtechCss,
     prefix: '--vt-',
     bg: 'bg',
-    surfaces: ['bg', 'panel', 'panel-hover'],
+    surfaces: ['bg', 'panel', 'panel-hover', 'tile'],
     texts: ['text', 'muted', 'faint', 'cyan', 'violet'],
   },
   {
@@ -27,7 +28,7 @@ describe.each([
     css: devCss,
     prefix: '--dv-',
     bg: 'bg',
-    surfaces: ['bg', 'panel', 'panel-hover'],
+    surfaces: ['bg', 'panel', 'panel-hover', 'tile'],
     texts: ['text', 'muted', 'faint', 'accent'],
   },
 ])('the $name palette', ({ css, prefix, bg, surfaces, texts }) => {
@@ -60,6 +61,7 @@ describe('the dark halves keep the old colours', () => {
 })
 
 describe.each([
+  { name: 'shared skeleton', css: profileCss },
   { name: 'vtech', css: vtechCss },
   { name: 'dev', css: devCss },
 ])('the $name motion', ({ css }) => {
@@ -92,5 +94,42 @@ describe.each([
       expect(block, `${selector} is not stopped`).toContain(subject)
     }
     expect(block).toMatch(/animation:\s*none/)
+  })
+})
+
+describe('the shared skeleton styles', () => {
+  const stripped = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const all = [profileCss, vtechCss, devCss].map(stripped)
+
+  it('has no counter and no generated content in front of a link', () => {
+    for (const css of all) {
+      expect(css).not.toMatch(/counter-(increment|reset|set)|\bcounters?\(/)
+      // The only generated content is the empty cone of a beam.
+      for (const m of css.matchAll(/(?<![\w-])content\s*:\s*([^;]+);/g)) {
+        expect(m[1]?.trim()).toBe("''")
+      }
+    }
+  })
+
+  it('has no colour of its own, so light and dark come from the profile palettes', () => {
+    expect(stripped(profileCss)).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|light-dark\(/i)
+  })
+
+  it.each([
+    { name: 'vtech', css: vtechCss },
+    { name: 'dev', css: devCss },
+  ])('gets every colour role it uses from the $name palette', ({ css }) => {
+    const used = new Set(
+      [...stripped(profileCss).matchAll(/var\((--pf-[a-z-]+)/g)].map((m) => m[1]),
+    )
+    expect(used.size).toBeGreaterThan(0)
+    // Roles with a fallback in profile.css are optional details of a profile.
+    const optional = new Set(['--pf-hover-shadow', '--pf-handle-font', '--pf-subtitle-tracking'])
+    for (const role of used) {
+      if (optional.has(role)) continue
+      // The skeleton sets the easing itself.
+      if (new RegExp(`${role}:`).test(stripped(profileCss))) continue
+      expect(stripped(css), `${role} is not set`).toMatch(new RegExp(`${role}:\\s*var\\(`))
+    }
   })
 })

@@ -133,10 +133,8 @@ describe('the event technology profile', () => {
     expect(screen.queryByText('simon@ostendorf.dev')).toBeNull()
   })
 
-  it('numbers the channel strips and names the beams and logo for no one', () => {
+  it('keeps the beams, the logo and a level meter on every row, all hidden from a reader', () => {
     const { container } = renderPage(VtechPage, 'en')
-    const numbers = [...container.querySelectorAll('.vt-channel')].map((n) => n.textContent)
-    expect(numbers).toEqual(['01', '02', '03', '04', '05'])
     expect(container.querySelectorAll('.vt-beam')).toHaveLength(4)
     expect(container.querySelectorAll('.vt-logo-bar')).toHaveLength(7)
     expect(container.querySelector('.vt-stage')).toHaveAttribute('aria-hidden', 'true')

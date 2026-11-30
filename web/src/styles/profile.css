@@ -1,0 +1,246 @@
+/*
+ * The shared skeleton of both profile pages: a title block, the links as rows of one size and
+ * one structure, and the contact download below. ProfileLayout.vue renders it, and the classes
+ * here are the only place where size, spacing and structure are set.
+ *
+ * A profile does not restyle the skeleton. It sets the --pf-* colour roles on its own root
+ * (.vt-root or .dv-root) and adds its details through its own classes: the vtech page the
+ * stage lights, the logo and the level meter, the dev page the prompt and the cursor.
+ *
+ * Light and dark come from the profile palettes, which are light-dark() pairs. Nothing here
+ * has a colour of its own. Every animation stops under prefers-reduced-motion (end of file).
+ */
+
+.pf-root {
+  --pf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color: var(--pf-text);
+}
+
+.pf-root a:focus-visible {
+  outline-color: var(--pf-focus);
+  outline-offset: 3px;
+}
+
+.pf-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+/* ---------- The title block ---------- */
+
+.pf-hero {
+  margin-bottom: 32px;
+  text-align: center;
+  animation: pf-rise 700ms var(--pf-ease) both;
+}
+
+/* The mark is a picture above the title: a logo or a shell prompt. */
+.pf-mark {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.pf-title {
+  margin: 0;
+  color: var(--pf-text);
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.pf-subtitle {
+  display: inline-block;
+  margin: 10px 0 0;
+  /* Balances the letter spacing after the last letter so the line stays centred. */
+  padding-left: var(--pf-subtitle-tracking, 0);
+  color: var(--pf-accent);
+  font-size: clamp(0.8rem, 3.6vw, 0.95rem);
+  font-weight: 700;
+  letter-spacing: var(--pf-subtitle-tracking, 0);
+}
+
+.pf-detail {
+  margin: 10px 0 0;
+  color: var(--pf-faint);
+  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
+  font-size: 0.8rem;
+}
+
+/* ---------- The links as rows ---------- */
+
+.pf-links {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pf-links li {
+  animation: pf-rise 600ms var(--pf-ease) both;
+}
+
+.pf-links li:nth-child(1) {
+  animation-delay: 120ms;
+}
+
+.pf-links li:nth-child(2) {
+  animation-delay: 180ms;
+}
+
+.pf-links li:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.pf-links li:nth-child(4) {
+  animation-delay: 300ms;
+}
+
+.pf-links li:nth-child(5) {
+  animation-delay: 360ms;
+}
+
+.pf-links li:nth-child(6) {
+  animation-delay: 420ms;
+}
+
+/* A row is three columns: the icon tile, the text and the trailing detail of the profile. */
+.pf-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 1.75rem;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 4.5rem;
+  padding: 12px 14px;
+}
+
+.pf-row,
+.pf-vcf {
+  border: 1px solid var(--pf-border);
+  border-radius: 14px;
+  background: var(--pf-panel);
+  color: var(--pf-text);
+  text-decoration: none;
+  transition:
+    transform 200ms var(--pf-ease),
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.pf-row:hover,
+.pf-row:focus-visible,
+.pf-vcf:hover,
+.pf-vcf:focus-visible {
+  border-color: var(--pf-hover-border);
+  background: var(--pf-panel-hover);
+  box-shadow: var(--pf-hover-shadow, none);
+  transform: translateY(-2px);
+}
+
+.pf-tile {
+  display: flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--pf-border);
+  border-radius: 10px;
+  background: var(--pf-tile);
+  color: var(--pf-text);
+  transition: color 200ms ease;
+}
+
+.pf-row:hover .pf-tile,
+.pf-row:focus-visible .pf-tile {
+  color: var(--pf-accent);
+}
+
+.pf-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pf-label {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.pf-handle {
+  overflow: hidden;
+  color: var(--pf-muted);
+  font-family: var(--pf-handle-font, inherit);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The trailing detail has the same box on every row of both pages. */
+.pf-trail {
+  display: flex;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* ---------- The contact download ---------- */
+
+.pf-save {
+  margin-top: 28px;
+  text-align: center;
+}
+
+.pf-vcf {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 14px;
+  color: var(--pf-accent);
+  font-family: var(--pf-handle-font, inherit);
+  font-weight: 700;
+}
+
+.pf-hint {
+  margin: 10px 0 0;
+  color: var(--pf-muted);
+  font-family: var(--pf-handle-font, inherit);
+  font-size: 0.82rem;
+}
+
+@keyframes pf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* ---------- Reduced motion: nothing moves, hover keeps only colour changes. ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-hero,
+  .pf-links li {
+    animation: none;
+  }
+
+  .pf-row,
+  .pf-vcf,
+  .pf-tile {
+    transition: none;
+  }
+
+  .pf-row:hover,
+  .pf-row:focus-visible,
+  .pf-vcf:hover,
+  .pf-vcf:focus-visible {
+    transform: none;
+  }
+}
