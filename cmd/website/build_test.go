@@ -105,26 +105,38 @@ func TestProfileSwitchOfTheRealBuild(t *testing.T) {
 }
 
 // TestLinkListsOfTheRealBuild checks the links of both profile pages in both languages: the
-// hrefs appear in the specified order and the retired channel and address are gone.
+// hrefs appear in the specified order, and the development page names neither Facebook nor
+// the event technology site.
 func TestLinkListsOfTheRealBuild(t *testing.T) {
 	h := newTestHandler(t)
-	lists := map[string][]string{
+	lists := map[string]struct {
+		hrefs  []string
+		banned []string
+	}{
 		"vtech": {
-			`href="tel:+4915730971784"`,
-			`href="https://wa.me/4915730971784"`,
-			`href="https://instagram.com/simonostendorf.vtech"`,
-			`href="https://www.simon-ostendorf.de"`,
-			`href="mailto:info@simon-ostendorf.de"`,
+			hrefs: []string{
+				`href="tel:+4915730971784"`,
+				`href="https://wa.me/4915730971784"`,
+				`href="https://instagram.com/simonostendorf.vtech"`,
+				`href="https://ostendorf.tech"`,
+				`href="mailto:simon@ostendorf.tech"`,
+				`href="https://facebook.com/simonostendorf.vtech/"`,
+			},
+			banned: []string{"vt-channel"},
 		},
 		"dev": {
-			`href="https://ostendorf.dev"`,
-			`href="mailto:simon@ostendorf.dev"`,
-			`href="https://linkedin.com/in/simonostendorf"`,
-			`href="https://github.com/simonostendorf"`,
+			hrefs: []string{
+				`href="https://ostendorf.dev"`,
+				`href="mailto:simon@ostendorf.dev"`,
+				`href="https://linkedin.com/in/simonostendorf"`,
+				`href="https://github.com/simonostendorf"`,
+			},
+			banned: []string{"facebook", "ostendorf.tech", "vt-channel"},
 		},
 	}
 	for _, lang := range []string{"de", "en"} {
-		for profile, hrefs := range lists {
+		for profile, list := range lists {
+			hrefs := list.hrefs
 			path := "/" + lang + "/" + profile
 			t.Run(path, func(t *testing.T) {
 				body := get(t, h, path, "").Body.String()
@@ -137,7 +149,7 @@ func TestLinkListsOfTheRealBuild(t *testing.T) {
 					at += i + len(href)
 				}
 				lower := strings.ToLower(body)
-				for _, banned := range []string{"facebook", "ostendorf.tech", "vt-channel"} {
+				for _, banned := range list.banned {
 					if strings.Contains(lower, banned) {
 						t.Errorf("%s mentions %q", path, banned)
 					}
