@@ -58,8 +58,9 @@ takes one pair per site, so the profile pages cannot carry their own, see the co
   vtech page through govue's `Config.Redirects` in `site.go`. `/` goes to the language first.
 - `VtechPage.vue` lists the `event` group, `DevPage.vue` the `dev` group. Both keep the VCF
   download. They pass `profile` to `AppLayout`, which shows the profile switch in the header.
-- The `event` group is the phone number, WhatsApp, Instagram, the website and the email. The
-  `dev` group is the website, the email, LinkedIn and GitHub. `links.test.ts` pins both lists.
+- The `event` group is the phone number, WhatsApp, Instagram, `ostendorf.tech`,
+  `simon@ostendorf.tech` and Facebook as the last row. The `dev` group is the website, the email,
+  LinkedIn and GitHub, without Facebook and `ostendorf.tech`. `links.test.ts` pins both lists.
 - The profile switch is `ProfileSwitch.vue`, a slider of two real links in the govue header
   nav slot, styled in `web/src/styles/profile-switch.css`. The click slides the thumb for 180 ms,
   then follows the link, at once under `prefers-reduced-motion`.

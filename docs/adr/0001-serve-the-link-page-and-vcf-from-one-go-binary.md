@@ -36,5 +36,5 @@ The site is one Go binary on the govue `frontend` package that also serves `GET 
 
 - Static files behind nginx: no per route headers without a second config to maintain.
 - A VCF file generated at build time: the server still needs a rule for the headers.
-- A second API image as in the sibling API site: doubles image, chart and CI for one route.
+- A second API image as in ostendorf.tech: doubles image, chart and CI for one route.
 - The hand written webapp of ostendorf.dev: builds what govue already provides.

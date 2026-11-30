@@ -13,8 +13,8 @@
 - Two profile pages, event technology (`vtech`) and development (`dev`), that share one
   skeleton and keep their own details.
 - Each profile page links to the other one in the same language.
-- The vtech page lists the phone number, WhatsApp, Instagram, the website and the email, in
-  that order.
+- The vtech page lists the phone number, WhatsApp, Instagram, the website `ostendorf.tech`, the
+  email `simon@ostendorf.tech` and Facebook, in that order. Facebook is the last row.
 - The dev page lists the website, the email, LinkedIn and GitHub, in that order.
 - Each link shows an icon, a name and a handle line, and works on a phone width.
 - Light and dark mode follow the shared theme and its switch, whichever profile is shown.
@@ -90,7 +90,7 @@
 
 - Static files behind nginx. It cannot set the VCF headers per route without extra config.
 - Generating the VCF at build time. It would still need a server rule for the headers.
-- A second API image like the sibling API site. It doubles image, chart and CI for one route.
+- A second API image like ostendorf.tech. It doubles image, chart and CI for one route.
 - The hand written webapp of the older sibling sites. govue now ships it.
 
 ## Open questions
