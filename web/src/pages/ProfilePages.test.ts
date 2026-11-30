@@ -129,14 +129,22 @@ describe.each(profiles)(
 describe('the event technology profile', () => {
   it('shows the event addresses and none of the development ones', () => {
     renderPage(VtechPage, 'de')
-    expect(screen.getByText('info@simon-ostendorf.de')).toBeVisible()
+    expect(screen.getByText('simon@ostendorf.tech')).toBeVisible()
     expect(screen.queryByText('simon@ostendorf.dev')).toBeNull()
   })
 
-  it('numbers the channel strips and names the beams and logo for no one', () => {
+  it('shows Facebook as an ordinary last row', () => {
     const { container } = renderPage(VtechPage, 'en')
-    const numbers = [...container.querySelectorAll('.vt-channel')].map((n) => n.textContent)
-    expect(numbers).toEqual(['01', '02', '03', '04', '05', '06'])
+    const rows = [...container.querySelectorAll('ul.pf-links > li > a.pf-row')]
+    const last = rows[rows.length - 1]
+    expect(rows).toHaveLength(6)
+    expect(last).toHaveAttribute('href', 'https://facebook.com/simonostendorf.vtech/')
+    expect(last).toHaveTextContent('Facebook')
+    expect(last?.children).toHaveLength(rows[0]?.children.length ?? -1)
+  })
+
+  it('keeps the beams, the logo and a level meter on every row, all hidden from a reader', () => {
+    const { container } = renderPage(VtechPage, 'en')
     expect(container.querySelectorAll('.vt-beam')).toHaveLength(4)
     expect(container.querySelectorAll('.vt-logo-bar')).toHaveLength(7)
     expect(container.querySelector('.vt-stage')).toHaveAttribute('aria-hidden', 'true')
@@ -156,7 +164,6 @@ describe('the development profile', () => {
   it('shows the development addresses and none of the event ones', () => {
     renderPage(DevPage, 'de')
     expect(screen.getByText('simon@ostendorf.dev')).toBeVisible()
-    expect(screen.getByText('simon@ostendorf.tech')).toBeVisible()
     expect(screen.queryByText(/simon-ostendorf\.de/)).toBeNull()
   })
 
@@ -170,6 +177,6 @@ describe('the development profile', () => {
 
   it('puts an arrow on every row', () => {
     const { container } = renderPage(DevPage, 'en')
-    expect(container.querySelectorAll('.dv-arrow')).toHaveLength(6)
+    expect(container.querySelectorAll('.dv-arrow')).toHaveLength(4)
   })
 })

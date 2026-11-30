@@ -58,12 +58,25 @@ takes one pair per site, so the profile pages cannot carry their own, see the co
   vtech page through govue's `Config.Redirects` in `site.go`. `/` goes to the language first.
 - `VtechPage.vue` lists the `event` group, `DevPage.vue` the `dev` group. Both keep the VCF
   download. They pass `profile` to `AppLayout`, which shows the profile switch in the header.
+- The `event` group is the phone number, WhatsApp, Instagram, `ostendorf.tech`,
+  `simon@ostendorf.tech` and Facebook as the last row. The `dev` group is the website, the email,
+  LinkedIn and GitHub, without Facebook and `ostendorf.tech`. `links.test.ts` pins both lists.
 - The profile switch is `ProfileSwitch.vue`, a slider of two real links in the govue header
   nav slot, styled in `web/src/styles/profile-switch.css`. The click slides the thumb for 180 ms,
   then follows the link, at once under `prefers-reduced-motion`.
+- Both pages share one skeleton, `ProfileLayout.vue`: the title block (mark, title, subtitle),
+  the links as rows (icon tile, label and handle, trailing detail) and the VCF download. The
+  pages only fill its slots. No link carries a counter or a number. Size, spacing and structure
+  live in `web/src/styles/profile.css`, which has no colour of its own and reads the `--pf-*`
+  roles that each profile sets on its root. `ProfileLayout.test.ts` and `profiles.test.ts`
+  pin the skeleton and the absence of a counter.
+- The details stay per page. Vtech has the equalizer logo, the stage beams and a level meter in
+  the trailing slot of every row. Dev has the shell prompt with a blinking cursor, mono text and
+  an arrow in the trailing slot.
 - govue holds one theme per site and one light and dark switch. So the profiles do not have
-  themes of their own. `web/src/styles/vtech.css` and `dev.css` hold the decoration, as
-  `light-dark()` custom properties on `:root:has(.vt-root)` and `:root:has(.dv-root)`.
+  themes of their own. `web/src/styles/vtech.css` and `dev.css` hold the palette and the
+  details, as `light-dark()` custom properties on `:root:has(.vt-root)` and
+  `:root:has(.dv-root)`.
 - The header and the footer are govue's and are never copied. Each profile file remaps the
   shared role tokens in `:root[data-theme]:has(.vt-root)` and `:root[data-theme]:has(.dv-root)`,
   so the bars take the page background and text, and a border separates them. The accent roles
@@ -71,8 +84,8 @@ takes one pair per site, so the profile pages cannot carry their own, see the co
   that, the 4.5:1 contrast in four combinations, and that every role a bar uses is mapped.
   `web/src/styles/legal.css` does the same for the legal pages: the accent roles take the
   neutral text colour, and the legal text links are underlined instead of violet.
-- Every animation and transition stops in the `prefers-reduced-motion` block of its file. A
-  test checks that.
+- Every animation stops in the `prefers-reduced-motion` block of its file, in `profile.css`,
+  `vtech.css` and `dev.css`. A test checks that.
 
 ## The legal texts follow the site
 

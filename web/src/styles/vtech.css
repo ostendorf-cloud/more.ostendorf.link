@@ -1,6 +1,10 @@
 /*
  * The look of the event technology profile: a stage with swaying light beams, an equalizer
- * logo and the links as mixer channel strips. It follows the old more.ostendorf.link page.
+ * logo and a level meter on every link row. It follows the old more.ostendorf.link page.
+ *
+ * The skeleton, the rows and the spacing are shared with the development profile, see
+ * profile.css. This file holds the palette, the --pf-* colour roles of the skeleton and the
+ * details of this page: beams, logo, meter and the lit border of a hovered row.
  *
  * The profile decorates the page and sets the colours of the bars. Light and dark come from the
  * shared govue theme switch: every colour below is a light-dark() pair, so it follows the same
@@ -19,6 +23,7 @@
   --vt-bg: light-dark(#f3f0fd, #07060f);
   --vt-panel: light-dark(rgb(255 255 255 / 0.78), rgb(22 19 42 / 0.72));
   --vt-panel-hover: light-dark(#ffffff, rgb(32 27 64 / 0.9));
+  --vt-tile: light-dark(#e9e4fb, #211c44);
   --vt-border: light-dark(rgb(29 26 64 / 0.16), rgb(255 255 255 / 0.09));
   --vt-text: light-dark(#1d1a40, #f2f1fb);
   --vt-muted: light-dark(#4a4570, #bab9c8);
@@ -89,13 +94,20 @@ body:has(.vt-root) {
   background-color: var(--vt-bg);
 }
 
+/* The colour roles of the shared skeleton, see profile.css. */
 .vt-root {
-  color: var(--vt-text);
-}
-
-.vt-root a:focus-visible {
-  outline-color: var(--vt-focus);
-  outline-offset: 3px;
+  --pf-text: var(--vt-text);
+  --pf-muted: var(--vt-muted);
+  --pf-faint: var(--vt-faint);
+  --pf-accent: var(--vt-cyan);
+  --pf-panel: var(--vt-panel);
+  --pf-panel-hover: var(--vt-panel-hover);
+  --pf-tile: var(--vt-tile);
+  --pf-border: var(--vt-border);
+  --pf-hover-border: var(--vt-deco-cyan);
+  --pf-hover-shadow: 0 10px 32px -12px var(--vt-glow-a), 0 0 24px -10px var(--vt-glow-b);
+  --pf-focus: var(--vt-focus);
+  --pf-subtitle-tracking: 0.22em;
 }
 
 /* ---------- Stage lights ---------- */
@@ -181,26 +193,12 @@ body:has(.vt-root) {
   }
 }
 
-/* ---------- Content ---------- */
-
-.vt-card {
-  position: relative;
-  width: 100%;
-  max-width: 440px;
-  margin: 0 auto;
-}
-
-.vt-hero {
-  margin-bottom: 32px;
-  text-align: center;
-  animation: vt-rise 700ms var(--vt-ease) both;
-}
+/* ---------- The logo ---------- */
 
 .vt-logo {
   display: block;
   width: 104px;
   height: auto;
-  margin: 0 auto 20px;
   overflow: visible;
   filter: drop-shadow(0 0 22px var(--vt-logo-shadow));
 }
@@ -257,29 +255,14 @@ body:has(.vt-root) {
   }
 }
 
-.vt-title {
-  margin: 0;
-  color: var(--vt-text);
-  font-size: clamp(2rem, 9vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
+/* ---------- Details of the shared skeleton ---------- */
 
-.vt-subtitle {
-  display: inline-block;
-  margin: 10px 0 0;
-  /* Balances the letter spacing after the last letter so the word stays centred. */
-  padding-left: 0.22em;
-  color: var(--vt-cyan);
-  font-size: clamp(0.8rem, 3.6vw, 0.95rem);
-  font-weight: 700;
-  letter-spacing: 0.22em;
+.vt-root .pf-subtitle {
   text-transform: uppercase;
 }
 
 @supports (background-clip: text) or (-webkit-background-clip: text) {
-  .vt-subtitle {
+  .vt-root .pf-subtitle {
     background: var(--vt-gradient-text);
     -webkit-background-clip: text;
     background-clip: text;
@@ -287,139 +270,30 @@ body:has(.vt-root) {
   }
 }
 
-.vt-services {
-  margin: 10px 0 0;
-  color: var(--vt-faint);
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
-  font-size: 0.8rem;
-}
-
-/* ---------- Links as channel strips ---------- */
-
-.vt-links {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.vt-links li {
-  animation: vt-rise 600ms var(--vt-ease) both;
-}
-
-.vt-links li:nth-child(1) {
-  animation-delay: 120ms;
-}
-
-.vt-links li:nth-child(2) {
-  animation-delay: 180ms;
-}
-
-.vt-links li:nth-child(3) {
-  animation-delay: 240ms;
-}
-
-.vt-links li:nth-child(4) {
-  animation-delay: 300ms;
-}
-
-.vt-links li:nth-child(5) {
-  animation-delay: 360ms;
-}
-
-.vt-links li:nth-child(6) {
-  animation-delay: 420ms;
-}
-
-.vt-link,
-.vt-vcf {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--vt-border);
-  border-radius: 14px;
-  background: var(--vt-panel);
+.vt-root .pf-row,
+.vt-root .pf-vcf {
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  color: var(--vt-text);
-  text-decoration: none;
-  transition:
-    transform 200ms var(--vt-ease),
-    box-shadow 200ms ease;
 }
 
-/* On hover the strip gets a gradient border and a coloured glow, like a lit channel. */
-.vt-link:hover,
-.vt-link:focus-visible,
-.vt-vcf:hover,
-.vt-vcf:focus-visible {
+/* On hover the row gets a gradient border and a coloured glow, like a lit channel. */
+.vt-root .pf-row:hover,
+.vt-root .pf-row:focus-visible,
+.vt-root .pf-vcf:hover,
+.vt-root .pf-vcf:focus-visible {
   border-color: transparent;
   background:
     linear-gradient(var(--vt-panel-hover), var(--vt-panel-hover)) padding-box,
     var(--vt-gradient) border-box;
-  box-shadow:
-    0 10px 32px -12px var(--vt-glow-a),
-    0 0 24px -10px var(--vt-glow-b);
-  transform: translateY(-2px);
 }
 
-.vt-channel {
-  flex-shrink: 0;
-  padding: 3px 6px;
-  border: 1px solid var(--vt-border);
-  border-radius: 6px;
-  color: var(--vt-faint);
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
-  font-size: 0.7rem;
-}
+/* ---------- The level meter: five segments that idle low and jump on hover. ---------- */
 
-.vt-link:hover .vt-channel,
-.vt-link:focus-visible .vt-channel {
-  border-color: var(--vt-deco-cyan);
-  color: var(--vt-cyan);
-}
-
-.vt-icon {
-  display: flex;
-  flex-shrink: 0;
-  color: var(--vt-text);
-}
-
-.vt-link:hover .vt-icon,
-.vt-link:focus-visible .vt-icon {
-  color: var(--vt-cyan);
-}
-
-.vt-text {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.vt-label {
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.vt-handle {
-  overflow: hidden;
-  color: var(--vt-muted);
-  font-size: 0.82rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Level meter: five segments that idle low and jump when the channel is hovered. */
 .vt-meter {
   display: flex;
   height: 22px;
-  flex-shrink: 0;
   align-items: flex-end;
   gap: 3px;
-  margin-left: auto;
 }
 
 .vt-meter span {
@@ -456,32 +330,32 @@ body:has(.vt-root) {
   background: var(--vt-meter-5);
 }
 
-.vt-link:hover .vt-meter span,
-.vt-link:focus-visible .vt-meter span {
+.pf-row:hover .vt-meter span,
+.pf-row:focus-visible .vt-meter span {
   opacity: 1;
   animation: vt-level 700ms ease-in-out infinite alternate;
 }
 
-.vt-link:hover .vt-meter span:nth-child(2),
-.vt-link:focus-visible .vt-meter span:nth-child(2) {
+.pf-row:hover .vt-meter span:nth-child(2),
+.pf-row:focus-visible .vt-meter span:nth-child(2) {
   animation-duration: 520ms;
   animation-delay: -200ms;
 }
 
-.vt-link:hover .vt-meter span:nth-child(3),
-.vt-link:focus-visible .vt-meter span:nth-child(3) {
+.pf-row:hover .vt-meter span:nth-child(3),
+.pf-row:focus-visible .vt-meter span:nth-child(3) {
   animation-duration: 640ms;
   animation-delay: -350ms;
 }
 
-.vt-link:hover .vt-meter span:nth-child(4),
-.vt-link:focus-visible .vt-meter span:nth-child(4) {
+.pf-row:hover .vt-meter span:nth-child(4),
+.pf-row:focus-visible .vt-meter span:nth-child(4) {
   animation-duration: 460ms;
   animation-delay: -100ms;
 }
 
-.vt-link:hover .vt-meter span:nth-child(5),
-.vt-link:focus-visible .vt-meter span:nth-child(5) {
+.pf-row:hover .vt-meter span:nth-child(5),
+.pf-row:focus-visible .vt-meter span:nth-child(5) {
   animation-duration: 580ms;
   animation-delay: -420ms;
 }
@@ -495,64 +369,20 @@ body:has(.vt-root) {
   }
 }
 
-/* ---------- The contact download ---------- */
-
-.vt-save {
-  margin-top: 28px;
-  text-align: center;
-}
-
-.vt-vcf {
-  justify-content: center;
-  color: var(--vt-cyan);
-  font-weight: 700;
-}
-
-.vt-hint {
-  margin: 10px 0 0;
-  color: var(--vt-muted);
-  font-size: 0.82rem;
-}
-
-@keyframes vt-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-/* ---------- Narrow screens ---------- */
-
-@media (max-width: 360px) {
-  .vt-channel {
-    display: none;
-  }
-}
-
 /* ---------- Reduced motion: the stage stands still, hover keeps only colour changes. ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .vt-beam,
-  .vt-logo-bar,
-  .vt-hero,
-  .vt-links li {
+  .vt-logo-bar {
     animation: none;
   }
 
-  .vt-link,
-  .vt-vcf {
+  .vt-meter span {
     transition: none;
   }
 
-  .vt-link:hover,
-  .vt-link:focus-visible,
-  .vt-vcf:hover,
-  .vt-vcf:focus-visible {
-    transform: none;
-  }
-
-  .vt-link:hover .vt-meter span,
-  .vt-link:focus-visible .vt-meter span {
+  .pf-row:hover .vt-meter span,
+  .pf-row:focus-visible .vt-meter span {
     animation: none;
     transform: scaleY(1);
     transition: none;

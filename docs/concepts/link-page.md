@@ -10,8 +10,12 @@
 
 ## Goals
 
-- Two profile pages, event technology (`vtech`) and development (`dev`), each with its own look.
+- Two profile pages, event technology (`vtech`) and development (`dev`), that share one
+  skeleton and keep their own details.
 - Each profile page links to the other one in the same language.
+- The vtech page lists the phone number, WhatsApp, Instagram, the website `ostendorf.tech`, the
+  email `simon@ostendorf.tech` and Facebook, in that order. Facebook is the last row.
+- The dev page lists the website, the email, LinkedIn and GitHub, in that order.
 - Each link shows an icon, a name and a handle line, and works on a phone width.
 - Light and dark mode follow the shared theme and its switch, whichever profile is shown.
 - Both looks keep their dark colours from the old pages and have a designed light variant.
@@ -47,6 +51,15 @@
 - govue has one theme per site and one light and dark switch. The profiles share the `link`
   theme and add their own colours as `light-dark()` custom properties in site CSS. The
   decoration lives there: stage, beams, equalizer, prompt and cursor.
+- Both profile pages are built on one skeleton, the `ProfileLayout` component and
+  `web/src/styles/profile.css`. A title block with a mark, the title and a subtitle sits on top.
+  The links follow as rows of equal size: an icon tile, the label with its handle, and a
+  trailing detail. The VCF download is last. No row carries a number or a counter.
+- Each page keeps its details in its slots and in its own stylesheet. The vtech page has the
+  equalizer logo, the swaying light beams and a level meter as the trailing detail. The dev page
+  has the shell prompt with a blinking cursor, mono text and an arrow as the trailing detail.
+  The skeleton has no colour of its own. Each profile maps its palette to the `--pf-*` roles,
+  so both pages keep 4.5:1 contrast in light and dark, and a test checks that.
 - The profile switch is a two position slider in the govue header, next to the light and dark
   switch. It is a `nav` with one real link per profile, so it works without script and in a
   prerendered page. The current link carries `aria-current="page"`. A click slides the thumb

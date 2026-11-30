@@ -5,6 +5,7 @@
  */
 @import '@ostendorf-cloud/govue/styles.css';
 @import './theme/link.css';
+@import './styles/profile.css';
 @import './styles/vtech.css';
 @import './styles/dev.css';
 @import './styles/legal.css';

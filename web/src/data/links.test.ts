@@ -19,24 +19,33 @@ describe('link groups', () => {
 
   it('keeps the event technology links in their order', () => {
     expect(hrefs('event')).toEqual([
-      'https://instagram.com/simonostendorf.vtech',
-      'https://facebook.com/simonostendorf.vtech/',
-      'https://wa.me/4915730971784',
-      'https://www.simon-ostendorf.de',
-      'mailto:info@simon-ostendorf.de',
       'tel:+4915730971784',
+      'https://wa.me/4915730971784',
+      'https://instagram.com/simonostendorf.vtech',
+      'https://ostendorf.tech',
+      'mailto:simon@ostendorf.tech',
+      'https://facebook.com/simonostendorf.vtech/',
     ])
+  })
+
+  it('puts Facebook last in the event technology group', () => {
+    const links = linksOf('event')
+    expect(links[links.length - 1]?.id).toBe('event-facebook')
   })
 
   it('keeps the development links in their order', () => {
     expect(hrefs('dev')).toEqual([
-      'https://github.com/simonostendorf',
-      'https://linkedin.com/in/simonostendorf',
       'https://ostendorf.dev',
-      'https://ostendorf.tech',
       'mailto:simon@ostendorf.dev',
-      'mailto:simon@ostendorf.tech',
+      'https://linkedin.com/in/simonostendorf',
+      'https://github.com/simonostendorf',
     ])
+  })
+
+  it('lists no Facebook and no ostendorf.tech address in the development group', () => {
+    const everything = JSON.stringify(linksOf('dev'))
+    expect(everything).not.toMatch(/facebook/i)
+    expect(everything).not.toContain('ostendorf.tech')
   })
 
   it('does not link the event technology address or site in the development group', () => {

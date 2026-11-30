@@ -104,6 +104,70 @@ func TestProfileSwitchOfTheRealBuild(t *testing.T) {
 	}
 }
 
+// TestLinkListsOfTheRealBuild checks the links of both profile pages in both languages: the
+// hrefs appear in the specified order, and the development page names neither Facebook nor
+// the event technology site.
+func TestLinkListsOfTheRealBuild(t *testing.T) {
+	h := newTestHandler(t)
+	lists := map[string]struct {
+		hrefs  []string
+		banned []string
+	}{
+		"vtech": {
+			hrefs: []string{
+				`href="tel:+4915730971784"`,
+				`href="https://wa.me/4915730971784"`,
+				`href="https://instagram.com/simonostendorf.vtech"`,
+				`href="https://ostendorf.tech"`,
+				`href="mailto:simon@ostendorf.tech"`,
+				`href="https://facebook.com/simonostendorf.vtech/"`,
+			},
+			banned: []string{"vt-channel"},
+		},
+		"dev": {
+			hrefs: []string{
+				`href="https://ostendorf.dev"`,
+				`href="mailto:simon@ostendorf.dev"`,
+				`href="https://linkedin.com/in/simonostendorf"`,
+				`href="https://github.com/simonostendorf"`,
+			},
+			banned: []string{"facebook", "ostendorf.tech", "vt-channel"},
+		},
+	}
+	for _, lang := range []string{"de", "en"} {
+		for profile, list := range lists {
+			hrefs := list.hrefs
+			path := "/" + lang + "/" + profile
+			t.Run(path, func(t *testing.T) {
+				body := get(t, h, path, "").Body.String()
+				at := 0
+				for _, href := range hrefs {
+					i := strings.Index(body[at:], href)
+					if i < 0 {
+						t.Fatalf("%s lacks %s after offset %d, in the order of the list", path, href, at)
+					}
+					at += i + len(href)
+				}
+				lower := strings.ToLower(body)
+				for _, banned := range list.banned {
+					if strings.Contains(lower, banned) {
+						t.Errorf("%s mentions %q", path, banned)
+					}
+				}
+				// Both pages are built on the shared skeleton, one row per link.
+				for _, want := range []string{`class="pf-hero"`, `class="pf-links"`, `class="pf-save"`} {
+					if !strings.Contains(body, want) {
+						t.Errorf("%s lacks the shared skeleton part %s", path, want)
+					}
+				}
+				if got := strings.Count(body, `class="pf-row"`); got != len(hrefs) {
+					t.Errorf("%s has %d rows, want %d", path, got, len(hrefs))
+				}
+			})
+		}
+	}
+}
+
 // follow requests path and follows each redirect to the page it ends on. It returns the hops
 // as "status path" lines, the last one being the answer.
 func follow(t *testing.T, h http.Handler, path, acceptLanguage string) []string {
