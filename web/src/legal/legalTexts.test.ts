@@ -159,7 +159,7 @@ describe('the privacy policy', () => {
         // the rate limit
         'Bei IPv6 zählt er je Netz, nach den ersten 64 Bit der Adresse.',
         'Dieser Zähler existiert ausschließlich im Arbeitsspeicher unseres Servers.',
-        'Nicht gezählt werden Anfragen mit einer ungültig aufgebauten Adresse (zum Beispiel mit verschlüsseltem Schrägstrich, mit Prozentzeichen, mit umgekehrtem Schrägstrich, mit verschlüsselten Punkten oder mit einem Pfadteil, der mit einem Punkt beginnt).',
+        'Nicht gezählt werden Anfragen mit einer ungültig aufgebauten Adresse (zum Beispiel mit verschlüsseltem Schrägstrich, mit Prozentzeichen, mit umgekehrtem Schrägstrich, mit verschlüsselten Punkten oder mit einem Namen, der mit einem Punkt beginnt, etwa .hidden).',
         'Unser Server beantwortet sie sofort mit „nicht gefunden“; sie erscheinen nur im Zugriffsprotokoll.',
         // the server side counting
         'Umami läuft nicht in Ihrem Browser: Es wird kein Skript geladen, kein Cookie gesetzt',
@@ -186,7 +186,7 @@ describe('the privacy policy', () => {
         "Your device's browser type (user agent) and any referrer URL are not recorded in the application access log.",
         'For IPv6 it counts per network, by the first 64 bits of the address.',
         "This counter exists only in our server's memory.",
-        'Requests with an invalidly built address are not counted (for example with an encoded slash, a percent sign, a backslash, encoded dots or a path segment that starts with a dot).',
+        'Requests with an invalidly built address are not counted (for example with an encoded slash, a percent sign, a backslash, encoded dots or a name that starts with a dot, such as .hidden).',
         'Our server answers them at once with "not found"; they appear only in the access log.',
         'Umami does not run in your browser: no script is loaded, no cookie is set',
         'shortened to the /24 network (IPv4) or the /48 network (IPv6); Umami does not receive the full IP address',

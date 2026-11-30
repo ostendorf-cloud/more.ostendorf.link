@@ -472,8 +472,8 @@ import { OPERATOR, STORAGE } from './operator'
           Kontaktdatei und für Anfragen an Adressen, die es auf dieser Website nicht gibt. Nicht
           gezählt werden Anfragen mit einer ungültig aufgebauten Adresse (zum Beispiel mit
           verschlüsseltem Schrägstrich, mit Prozentzeichen, mit umgekehrtem Schrägstrich, mit
-          verschlüsselten Punkten oder mit einem Pfadteil, der mit einem Punkt beginnt). Unser
-          Server beantwortet sie sofort mit „nicht gefunden“; sie erscheinen nur im
+          verschlüsselten Punkten oder mit einem Namen, der mit einem Punkt beginnt, etwa .hidden).
+          Unser Server beantwortet sie sofort mit „nicht gefunden“; sie erscheinen nur im
           Zugriffsprotokoll.
         </p>
         <p>

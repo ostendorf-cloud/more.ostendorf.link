@@ -451,8 +451,8 @@ import { OPERATOR, STORAGE } from './operator'
           image files that belong to them, to the files search engines read, to the contact file and
           to requests for addresses that do not exist on this website. Requests with an invalidly
           built address are not counted (for example with an encoded slash, a percent sign, a
-          backslash, encoded dots or a path segment that starts with a dot). Our server answers them
-          at once with "not found"; they appear only in the access log.
+          backslash, encoded dots or a name that starts with a dot, such as .hidden). Our server
+          answers them at once with "not found"; they appear only in the access log.
         </p>
         <p>
           This processing is carried out on the basis of Art. 6(1)(f) GDPR. We have a legitimate
