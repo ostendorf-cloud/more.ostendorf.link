@@ -11,7 +11,7 @@ import PrivacyTextEn from '@/legal/PrivacyTextEn.vue'
 // One page for both legal routes. The layout carries the skip link and the header with the
 // language switch, so the shell leaves its own two off. The text is this site's own, one
 // component per page and language.
-const props = defineProps<{ page: Exclude<LegalPage, 'terms'> }>()
+const props = defineProps<{ page: Exclude<LegalPage, 'terms' | 'agreement'> }>()
 
 const { locale } = useLanguage()
 
