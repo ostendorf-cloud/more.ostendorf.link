@@ -136,11 +136,11 @@ describe('the event technology profile', () => {
   it('numbers the channel strips and names the beams and logo for no one', () => {
     const { container } = renderPage(VtechPage, 'en')
     const numbers = [...container.querySelectorAll('.vt-channel')].map((n) => n.textContent)
-    expect(numbers).toEqual(['01', '02', '03', '04', '05', '06'])
+    expect(numbers).toEqual(['01', '02', '03', '04', '05'])
     expect(container.querySelectorAll('.vt-beam')).toHaveLength(4)
     expect(container.querySelectorAll('.vt-logo-bar')).toHaveLength(7)
     expect(container.querySelector('.vt-stage')).toHaveAttribute('aria-hidden', 'true')
-    expect(container.querySelectorAll('.vt-meter')).toHaveLength(6)
+    expect(container.querySelectorAll('.vt-meter')).toHaveLength(5)
     for (const meter of container.querySelectorAll('.vt-meter')) {
       expect(meter.children).toHaveLength(5)
     }
@@ -156,7 +156,6 @@ describe('the development profile', () => {
   it('shows the development addresses and none of the event ones', () => {
     renderPage(DevPage, 'de')
     expect(screen.getByText('simon@ostendorf.dev')).toBeVisible()
-    expect(screen.getByText('simon@ostendorf.tech')).toBeVisible()
     expect(screen.queryByText(/simon-ostendorf\.de/)).toBeNull()
   })
 
@@ -170,6 +169,6 @@ describe('the development profile', () => {
 
   it('puts an arrow on every row', () => {
     const { container } = renderPage(DevPage, 'en')
-    expect(container.querySelectorAll('.dv-arrow')).toHaveLength(6)
+    expect(container.querySelectorAll('.dv-arrow')).toHaveLength(4)
   })
 })

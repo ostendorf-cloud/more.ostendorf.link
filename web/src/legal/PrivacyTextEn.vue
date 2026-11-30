@@ -89,9 +89,9 @@ import { OPERATOR, STORAGE } from './operator'
         <h3 class="text-lg font-semibold text-text">2.4 Content and links to other providers</h3>
         <p>
           The page embeds no scripts, fonts, images, maps or videos from third party servers. It
-          links to Instagram, Facebook, WhatsApp, GitHub, LinkedIn and my own websites. These are
-          plain links. Data goes to the provider only when you follow a link. Then the provider's
-          own privacy statement applies.
+          links to Instagram, WhatsApp, GitHub, LinkedIn and my own websites. These are plain links.
+          Data goes to the provider only when you follow a link. Then the provider's own privacy
+          statement applies.
         </p>
         <p>
           The button to save the contact downloads a file with name, phone number, email address and

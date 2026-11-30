@@ -90,9 +90,9 @@ import { OPERATOR, STORAGE } from './operator'
         <h3 class="text-lg font-semibold text-text">2.4 Inhalte und Links zu anderen Anbietern</h3>
         <p>
           Die Seite bindet keine Skripte, Schriften, Bilder, Karten oder Videos von fremden Servern
-          ein. Sie verlinkt auf Instagram, Facebook, WhatsApp, GitHub, LinkedIn und eigene Websites.
-          Diese Links sind einfache Verweise. Daten gehen erst an den jeweiligen Anbieter, wenn Sie
-          einem Link folgen. Dann gilt dessen Datenschutzerklärung.
+          ein. Sie verlinkt auf Instagram, WhatsApp, GitHub, LinkedIn und eigene Websites. Diese
+          Links sind einfache Verweise. Daten gehen erst an den jeweiligen Anbieter, wenn Sie einem
+          Link folgen. Dann gilt dessen Datenschutzerklärung.
         </p>
         <p>
           Die Schaltfläche zum Speichern des Kontakts lädt eine Datei mit Name, Telefonnummer,

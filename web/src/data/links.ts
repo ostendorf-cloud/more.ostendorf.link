@@ -5,7 +5,7 @@
  */
 
 export type IconName =
-  'instagram' | 'facebook' | 'whatsapp' | 'website' | 'email' | 'phone' | 'github' | 'linkedin'
+  'instagram' | 'whatsapp' | 'website' | 'email' | 'phone' | 'github' | 'linkedin'
 
 /** The kind of a link without a brand name: its label is a translated word. */
 export type LinkKind = 'website' | 'email' | 'phone'
@@ -35,18 +35,11 @@ export const groups: readonly LinkGroup[] = [
     id: 'event',
     links: [
       {
-        id: 'event-instagram',
-        icon: 'instagram',
-        label: 'Instagram',
-        handle: '@simonostendorf.vtech',
-        href: 'https://instagram.com/simonostendorf.vtech',
-      },
-      {
-        id: 'event-facebook',
-        icon: 'facebook',
-        label: 'Facebook',
-        handle: 'simonostendorf.vtech',
-        href: 'https://facebook.com/simonostendorf.vtech/',
+        id: 'event-phone',
+        icon: 'phone',
+        kind: 'phone',
+        handle: PHONE_DISPLAY,
+        href: 'tel:+4915730971784',
       },
       {
         id: 'event-whatsapp',
@@ -54,6 +47,13 @@ export const groups: readonly LinkGroup[] = [
         label: 'WhatsApp',
         handle: PHONE_DISPLAY,
         href: 'https://wa.me/4915730971784',
+      },
+      {
+        id: 'event-instagram',
+        icon: 'instagram',
+        label: 'Instagram',
+        handle: '@simonostendorf.vtech',
+        href: 'https://instagram.com/simonostendorf.vtech',
       },
       {
         id: 'event-website',
@@ -69,24 +69,24 @@ export const groups: readonly LinkGroup[] = [
         handle: 'info@simon-ostendorf.de',
         href: 'mailto:info@simon-ostendorf.de',
       },
-      {
-        id: 'event-phone',
-        icon: 'phone',
-        kind: 'phone',
-        handle: PHONE_DISPLAY,
-        href: 'tel:+4915730971784',
-      },
     ],
   },
   {
     id: 'dev',
     links: [
       {
-        id: 'dev-github',
-        icon: 'github',
-        label: 'GitHub',
-        handle: '@simonostendorf',
-        href: 'https://github.com/simonostendorf',
+        id: 'dev-website',
+        icon: 'website',
+        kind: 'website',
+        handle: 'ostendorf.dev',
+        href: 'https://ostendorf.dev',
+      },
+      {
+        id: 'dev-email',
+        icon: 'email',
+        kind: 'email',
+        handle: 'simon@ostendorf.dev',
+        href: 'mailto:simon@ostendorf.dev',
       },
       {
         id: 'dev-linkedin',
@@ -96,32 +96,11 @@ export const groups: readonly LinkGroup[] = [
         href: 'https://linkedin.com/in/simonostendorf',
       },
       {
-        id: 'dev-website-dev',
-        icon: 'website',
-        kind: 'website',
-        handle: 'ostendorf.dev',
-        href: 'https://ostendorf.dev',
-      },
-      {
-        id: 'dev-website-tech',
-        icon: 'website',
-        kind: 'website',
-        handle: 'ostendorf.tech',
-        href: 'https://ostendorf.tech',
-      },
-      {
-        id: 'dev-email-dev',
-        icon: 'email',
-        kind: 'email',
-        handle: 'simon@ostendorf.dev',
-        href: 'mailto:simon@ostendorf.dev',
-      },
-      {
-        id: 'dev-email-tech',
-        icon: 'email',
-        kind: 'email',
-        handle: 'simon@ostendorf.tech',
-        href: 'mailto:simon@ostendorf.tech',
+        id: 'dev-github',
+        icon: 'github',
+        label: 'GitHub',
+        handle: '@simonostendorf',
+        href: 'https://github.com/simonostendorf',
       },
     ],
   },

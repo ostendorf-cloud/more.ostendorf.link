@@ -104,6 +104,49 @@ func TestProfileSwitchOfTheRealBuild(t *testing.T) {
 	}
 }
 
+// TestLinkListsOfTheRealBuild checks the links of both profile pages in both languages: the
+// hrefs appear in the specified order and the retired channel and address are gone.
+func TestLinkListsOfTheRealBuild(t *testing.T) {
+	h := newTestHandler(t)
+	lists := map[string][]string{
+		"vtech": {
+			`href="tel:+4915730971784"`,
+			`href="https://wa.me/4915730971784"`,
+			`href="https://instagram.com/simonostendorf.vtech"`,
+			`href="https://www.simon-ostendorf.de"`,
+			`href="mailto:info@simon-ostendorf.de"`,
+		},
+		"dev": {
+			`href="https://ostendorf.dev"`,
+			`href="mailto:simon@ostendorf.dev"`,
+			`href="https://linkedin.com/in/simonostendorf"`,
+			`href="https://github.com/simonostendorf"`,
+		},
+	}
+	for _, lang := range []string{"de", "en"} {
+		for profile, hrefs := range lists {
+			path := "/" + lang + "/" + profile
+			t.Run(path, func(t *testing.T) {
+				body := get(t, h, path, "").Body.String()
+				at := 0
+				for _, href := range hrefs {
+					i := strings.Index(body[at:], href)
+					if i < 0 {
+						t.Fatalf("%s lacks %s after offset %d, in the order of the list", path, href, at)
+					}
+					at += i + len(href)
+				}
+				lower := strings.ToLower(body)
+				for _, banned := range []string{"facebook", "ostendorf.tech"} {
+					if strings.Contains(lower, banned) {
+						t.Errorf("%s mentions %q", path, banned)
+					}
+				}
+			})
+		}
+	}
+}
+
 // follow requests path and follows each redirect to the page it ends on. It returns the hops
 // as "status path" lines, the last one being the answer.
 func follow(t *testing.T, h http.Handler, path, acceptLanguage string) []string {
