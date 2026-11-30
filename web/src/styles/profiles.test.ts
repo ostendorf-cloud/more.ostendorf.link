@@ -111,6 +111,15 @@ describe('the shared skeleton styles', () => {
     }
   })
 
+  it('has no native list numbering', () => {
+    for (const css of all) {
+      // A native numbered list, ol or list-style: decimal, counts without a counter property.
+      for (const m of css.matchAll(/(?<![\w-])list-style(?:-type)?\s*:\s*([^;]+);/g)) {
+        expect(m[1]?.trim(), 'list-style').toBe('none')
+      }
+    }
+  })
+
   it('has no colour of its own, so light and dark come from the profile palettes', () => {
     expect(stripped(profileCss)).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|light-dark\(/i)
   })
