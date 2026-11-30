@@ -24,6 +24,10 @@ defineProps<{ name: IconName }>()
       <circle cx="12" cy="12" r="4" />
       <circle cx="17.5" cy="6.5" r="0.75" fill="currentColor" />
     </template>
+    <template v-else-if="name === 'facebook'">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12.5 20v-9a3.5 3.5 0 0 1 3.5-3.5M9.5 12h6" />
+    </template>
     <template v-else-if="name === 'whatsapp'">
       <path d="M4 20l1.3-4.2A8.5 8.5 0 1 1 8.2 18.7L4 20z" />
       <path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z" />

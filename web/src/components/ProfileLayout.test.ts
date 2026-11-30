@@ -11,7 +11,7 @@ import VtechPage from '@/pages/VtechPage.vue'
 import { siteMessages } from '@/lib/texts'
 
 const pages = [
-  { name: 'vtech', page: VtechPage, file: 'src/pages/VtechPage.vue', links: 5 },
+  { name: 'vtech', page: VtechPage, file: 'src/pages/VtechPage.vue', links: 6 },
   { name: 'dev', page: DevPage, file: 'src/pages/DevPage.vue', links: 4 },
 ] as const
 

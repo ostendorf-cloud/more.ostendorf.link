@@ -129,8 +129,18 @@ describe.each(profiles)(
 describe('the event technology profile', () => {
   it('shows the event addresses and none of the development ones', () => {
     renderPage(VtechPage, 'de')
-    expect(screen.getByText('info@simon-ostendorf.de')).toBeVisible()
+    expect(screen.getByText('simon@ostendorf.tech')).toBeVisible()
     expect(screen.queryByText('simon@ostendorf.dev')).toBeNull()
+  })
+
+  it('shows Facebook as an ordinary last row', () => {
+    const { container } = renderPage(VtechPage, 'en')
+    const rows = [...container.querySelectorAll('ul.pf-links > li > a.pf-row')]
+    const last = rows[rows.length - 1]
+    expect(rows).toHaveLength(6)
+    expect(last).toHaveAttribute('href', 'https://facebook.com/simonostendorf.vtech/')
+    expect(last).toHaveTextContent('Facebook')
+    expect(last?.children).toHaveLength(rows[0]?.children.length ?? -1)
   })
 
   it('keeps the beams, the logo and a level meter on every row, all hidden from a reader', () => {
@@ -138,7 +148,7 @@ describe('the event technology profile', () => {
     expect(container.querySelectorAll('.vt-beam')).toHaveLength(4)
     expect(container.querySelectorAll('.vt-logo-bar')).toHaveLength(7)
     expect(container.querySelector('.vt-stage')).toHaveAttribute('aria-hidden', 'true')
-    expect(container.querySelectorAll('.vt-meter')).toHaveLength(5)
+    expect(container.querySelectorAll('.vt-meter')).toHaveLength(6)
     for (const meter of container.querySelectorAll('.vt-meter')) {
       expect(meter.children).toHaveLength(5)
     }

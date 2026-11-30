@@ -22,9 +22,15 @@ describe('link groups', () => {
       'tel:+4915730971784',
       'https://wa.me/4915730971784',
       'https://instagram.com/simonostendorf.vtech',
-      'https://www.simon-ostendorf.de',
-      'mailto:info@simon-ostendorf.de',
+      'https://ostendorf.tech',
+      'mailto:simon@ostendorf.tech',
+      'https://facebook.com/simonostendorf.vtech/',
     ])
+  })
+
+  it('puts Facebook last in the event technology group', () => {
+    const links = linksOf('event')
+    expect(links[links.length - 1]?.id).toBe('event-facebook')
   })
 
   it('keeps the development links in their order', () => {
@@ -36,8 +42,8 @@ describe('link groups', () => {
     ])
   })
 
-  it('lists no retired channel or address', () => {
-    const everything = JSON.stringify(groups)
+  it('lists no Facebook and no ostendorf.tech address in the development group', () => {
+    const everything = JSON.stringify(linksOf('dev'))
     expect(everything).not.toMatch(/facebook/i)
     expect(everything).not.toContain('ostendorf.tech')
   })

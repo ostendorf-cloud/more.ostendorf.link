@@ -5,7 +5,7 @@
  */
 
 export type IconName =
-  'instagram' | 'whatsapp' | 'website' | 'email' | 'phone' | 'github' | 'linkedin'
+  'instagram' | 'facebook' | 'whatsapp' | 'website' | 'email' | 'phone' | 'github' | 'linkedin'
 
 /** The kind of a link without a brand name: its label is a translated word. */
 export type LinkKind = 'website' | 'email' | 'phone'
@@ -59,15 +59,22 @@ export const groups: readonly LinkGroup[] = [
         id: 'event-website',
         icon: 'website',
         kind: 'website',
-        handle: 'www.simon-ostendorf.de',
-        href: 'https://www.simon-ostendorf.de',
+        handle: 'ostendorf.tech',
+        href: 'https://ostendorf.tech',
       },
       {
         id: 'event-email',
         icon: 'email',
         kind: 'email',
-        handle: 'info@simon-ostendorf.de',
-        href: 'mailto:info@simon-ostendorf.de',
+        handle: 'simon@ostendorf.tech',
+        href: 'mailto:simon@ostendorf.tech',
+      },
+      {
+        id: 'event-facebook',
+        icon: 'facebook',
+        label: 'Facebook',
+        handle: 'simonostendorf.vtech',
+        href: 'https://facebook.com/simonostendorf.vtech/',
       },
     ],
   },
