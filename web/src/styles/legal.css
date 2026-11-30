@@ -1,24 +1,62 @@
 /*
- * The bars of the legal pages. The imprint and the privacy page keep the shared surfaces and
- * text colours, but the shared accent is a violet, and the header and the footer would carry it
- * in the theme switch, the language links, the footer links and the focus ring. So here the
- * accent roles take the neutral text colour, as on the development page: a selected control is
- * the inverted pair of text and surface, and no violet or pink reaches a bar.
+ * The look of the legal pages. The imprint and the privacy page are plain text, so they take
+ * the neutral family of the development profile: grey surfaces, grey borders and the page ink
+ * as text, in light and dark. The shared theme is a violet accent on a pink tinted surface, and
+ * none of that shows here: not in the page background, the header, the footer, the language
+ * links, the theme switch, the focus ring or the links of the text.
  *
- * The roles sit on the root, so they reach the page text too. The links of the legal texts are
- * coloured by the accent, so they are underlined here, which keeps them apart from the text
- * without a hue. bars.test.ts checks the contrast and that no shared accent colour is left.
+ * Every colour below is a light-dark() pair, so the shared govue theme switch decides the mode.
+ * The roles sit on the root, so they reach the page text and the body background too. The
+ * accent roles take the text colour, as on the dev page: a selected control is the inverted
+ * pair of text and surface. The links of the legal texts are coloured by the accent, so they
+ * are underlined here, which keeps them apart from the text without a hue. legal.test.ts and
+ * bars.test.ts check the contrast, that no shared accent or surface colour is left and the
+ * footer layout.
  *
- * The selector is one attribute stronger than the theme's :root[data-theme='link'], so the
- * order of the files does not decide.
+ * The remap selector is one attribute stronger than the theme's :root[data-theme='link'], so
+ * the order of the files does not decide.
  */
 
+:root:has(.lg-root) {
+  --lg-bg: light-dark(#f4f4f4, #0d0d0d);
+  --lg-hover: light-dark(#e6e6e6, #1b1b1b);
+  --lg-border: light-dark(#c2c2c2, #333333);
+  --lg-border-strong: light-dark(#767676, #8c8c8c);
+  --lg-text: light-dark(#1a1a1a, #ececec);
+  --lg-muted: light-dark(#4d4d4d, #adadad);
+  --lg-faint: light-dark(#5a5a5a, #9c9c9c);
+  --lg-overlay: light-dark(rgb(26 26 26 / 0.45), rgb(0 0 0 / 0.68));
+}
+
 :root[data-theme]:has(.lg-root) {
+  --color-bg: var(--lg-bg);
+  --color-bg-subtle: var(--lg-hover);
+  --color-surface: var(--lg-bg);
+  --color-surface-hover: var(--lg-hover);
+  --color-overlay: var(--lg-overlay);
+  --color-border: var(--lg-border);
+  --color-border-strong: var(--lg-border-strong);
+  --color-header-bg: var(--lg-bg);
+  --color-header-border: var(--lg-border);
+  --color-text: var(--lg-text);
+  --color-text-muted: var(--lg-muted);
+  --color-text-faint: var(--lg-faint);
   --color-accent-text: var(--color-text);
   --color-accent-strong: var(--color-text);
   --color-accent-on: var(--color-surface);
   --color-accent-subtle: var(--color-surface-hover);
   --color-focus: var(--color-text);
+}
+
+/*
+ * The footer at the bottom. govue makes #app a column of at least the window height and lets
+ * its direct child main grow, so the footer sits at the bottom of a short page. The wrapper of
+ * the legal page stands between #app and main, so govue's #app > main rule does not match and
+ * the footer followed the text, with the page background showing below it. The wrapper grows
+ * in main's place. A long text still pushes the footer below it.
+ */
+.lg-root {
+  flex: 1 0 auto;
 }
 
 .lg-root a {
