@@ -377,6 +377,10 @@ body:has(.vt-root) {
     animation: none;
   }
 
+  .vt-meter span {
+    transition: none;
+  }
+
   .pf-row:hover .vt-meter span,
   .pf-row:focus-visible .vt-meter span {
     animation: none;

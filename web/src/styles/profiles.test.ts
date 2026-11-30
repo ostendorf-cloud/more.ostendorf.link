@@ -95,6 +95,31 @@ describe.each([
     }
     expect(block).toMatch(/animation:\s*none/)
   })
+
+  it('stops every transition in the reduced motion block', () => {
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const at = code.indexOf('@media (prefers-reduced-motion: reduce)')
+    const rest = code.slice(0, at)
+    const block = code.slice(at)
+    // The hover and focus states are not part of the match: a block rule for the resting
+    // element also covers them, and a rule for the hover state alone would leave the resting
+    // transition running.
+    const plain = (sel: string) => sel.replace(/:(hover|focus-visible)/g, '').trim()
+    const transitioned = [...rest.matchAll(/([^{}]+)\{[^{}]*\btransition\s*:[^;{}]*;/g)]
+      .flatMap((m) => (m[1] ?? '').split(','))
+      .map(plain)
+      .filter((sel) => sel !== '')
+    expect(transitioned.length).toBeGreaterThan(0)
+    const stopped = new Set(
+      [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter((m) => /\btransition\s*:\s*none\b/.test(m[2] ?? ''))
+        .flatMap((m) => (m[1] ?? '').split(','))
+        .map(plain),
+    )
+    for (const selector of transitioned) {
+      expect(stopped.has(selector), `${selector} keeps its transition`).toBe(true)
+    }
+  })
 })
 
 describe('the shared skeleton styles', () => {
