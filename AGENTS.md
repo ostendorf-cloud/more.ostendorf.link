@@ -94,11 +94,25 @@ takes one pair per site, so the profile pages cannot carry their own, see the co
 
 ## The legal texts follow the site
 
-The imprint and privacy texts in `web/src/legal` describe what the site really does: server side
-Umami counting, the application log and the ingress log. Change them in the same pull request
-as any feature that changes what is collected. The owner reviews every text. They are not legal
-advice. The imprint has no dispute resolution section. There is no terms page, so `/terms` and
-`/agb` answer 404, and `task prerender` ends with `govue-check-legal`.
+The imprint and privacy texts in `web/src/legal` follow the ostendorf.tech texts in structure and
+wording, and differ where this site does something else. Read the source in ostendorf.tech
+(`web/src/views/ImprintView.vue` and `PrivacyView.vue`) before a change, and keep its sections
+and phrases wherever the site behaves the same.
+
+- Dropped, because the site has none: the contact form, the Instagram feed, the WhatsApp
+  Business account, the terms and the dispute resolution section.
+- Rewritten: the cookie section. The language switch sets `govue-language`, so the sentence "no
+  cookies" of ostendorf.tech is false here. The rate limiting and log sections name the VCF
+  download and no form.
+- The retention periods (30 days, 14 months, 15 days in backups), the own hardware in Germany
+  and the legal basis equal ostendorf.tech. The code and the chart set none of them. They are
+  the owner's promise about the cluster and the Umami instance.
+
+Change the texts in the same pull request as any feature that changes what is collected, and
+check each statement against the code, not against the source text. `legalTexts.test.ts` pins
+the sections, the dropped ones and the retention figures. The owner reviews every text. They are
+not legal advice. There is no terms page, so `/terms` and `/agb` answer 404, and
+`task prerender` ends with `govue-check-legal`.
 
 ## govue's two halves move together
 

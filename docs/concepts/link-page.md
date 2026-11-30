@@ -45,6 +45,19 @@
 - govue provides the layout, the theme, the language switch, the footer and the legal shell.
 - The site writes only the link list, the theme seeds, the profile decoration, the VCF button
   and the legal texts.
+- The imprint and privacy texts follow the ostendorf.tech texts in structure and wording. Each
+  section stays only where this site does the same, and is rewritten where it differs:
+  - Dropped: the contact form, the Instagram feed, the WhatsApp Business account, the terms and
+    the dispute resolution section of the imprint. The site has none of them.
+  - Rewritten: the cookie section, because the language switch sets one cookie,
+    `govue-language`, where ostendorf.tech sets none. Also the rate limiting and log
+    sections, which name the VCF download and no form.
+  - Added: the download of the contact file, the links to LinkedIn, GitHub and the own websites,
+    and the host name and website id that the Umami counting sends.
+  - Kept as the owner's promise: the 30 days for both logs, the 14 months for Umami data, the 15
+    days in backups, the hosting on own hardware in Germany and the legal basis Art. 6(1)(f)
+    GDPR. The code and the chart set none of these. They hold only while the cluster and the
+    Umami instance are run that way. The pull request of the texts lists every deviation.
 - Public pages are `/de/vtech`, `/en/vtech`, `/de/dev` and `/en/dev`, plus the legal pages.
 - The root, `/de`, `/en` and the legal aliases redirect server side. `/` goes to the language
   first, then the language root goes to the vtech page, so the root takes two hops.
@@ -106,6 +119,13 @@
 - Which license applies? The siblings are proprietary. The baseline default is Apache-2.0. Owner decides.
 - Which email do the legal pages name as the contact? The build assumes `simon@ostendorf.dev`.
 - The owner reviews the legal texts. They are not legal advice.
+- Does the cluster delete both logs after 30 days, and Umami data after 14 months with backups
+  kept for 15 more days? The texts say so, nothing in this repository enforces it.
+- Is Umami counting on in production? The chart default is off. The text describes it as on.
+- Does the editorial responsibility line (Section 18(2) MStV) apply to a link page? It is kept
+  as on ostendorf.tech.
+- Is the language cookie free of consent as the text says? No lawyer has checked that for this
+  site.
 - Which favicon artwork does the page use? A neutral placeholder ships first. The theme seeds are set.
 - The `theme-color` meta tag is the shared background, so it differs from the profile bars. The
   owner wants a value per profile and mode, equal to the bar colours. govue v0.12.0 cannot do

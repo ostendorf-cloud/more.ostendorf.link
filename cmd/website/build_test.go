@@ -60,8 +60,8 @@ func TestPagesOfTheRealBuild(t *testing.T) {
 		{"/en/dev", "DevOps"},
 		{"/de/imprint", "DE362164357"},
 		{"/en/imprint", "DE362164357"},
-		{"/de/privacy", "Datenschutz"},
-		{"/en/privacy", "Controller"},
+		{"/de/privacy", "Hinweis zur verantwortlichen Stelle"},
+		{"/en/privacy", "Information about the controller"},
 	} {
 		t.Run(tt.path, func(t *testing.T) {
 			rec := get(t, h, tt.path, "")
@@ -272,6 +272,43 @@ func TestImprintHasNoDisputeResolution(t *testing.T) {
 				t.Errorf("%s mentions %q", path, banned)
 			}
 		}
+	}
+}
+
+// TestPrivacyDescribesThisSite pins what the policy of the real build says about the one cookie
+// and about the processing of ostendorf.tech this site does not do. The text follows the
+// ostendorf.tech policy, but its sentence "no cookies" and its contact form are false here.
+func TestPrivacyDescribesThisSite(t *testing.T) {
+	h := newTestHandler(t)
+	for _, tt := range []struct {
+		path    string
+		want    []string
+		without []string
+	}{
+		{
+			"/de/privacy",
+			[]string{"govue-language", "Besucherstatistik mit Umami", "Ratenbegrenzung", "Download der Kontaktdatei"},
+			[]string{"setzt keine Cookies", "Kontaktformular", "Instagram-Beiträge"},
+		},
+		{
+			"/en/privacy",
+			[]string{"govue-language", "Visitor statistics with Umami", "Rate limiting", "Download of the contact file"},
+			[]string{"sets no cookies, not even", "contact form", "Instagram posts"},
+		},
+	} {
+		t.Run(tt.path, func(t *testing.T) {
+			body := get(t, h, tt.path, "").Body.String()
+			for _, want := range tt.want {
+				if !strings.Contains(body, want) {
+					t.Errorf("body lacks %q", want)
+				}
+			}
+			for _, banned := range tt.without {
+				if strings.Contains(body, banned) {
+					t.Errorf("body has %q", banned)
+				}
+			}
+		})
 	}
 }
 

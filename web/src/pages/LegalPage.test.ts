@@ -26,8 +26,8 @@ describe('LegalPage', () => {
   it.each([
     ['imprint', 'de', 'Umsatzsteuer-ID'],
     ['imprint', 'en', 'VAT ID'],
-    ['privacy', 'de', 'Verantwortlicher'],
-    ['privacy', 'en', 'Controller'],
+    ['privacy', 'de', 'verantwortlichen Stelle'],
+    ['privacy', 'en', 'controller'],
   ] as const)('shows the %s text in %s', (page, locale, heading) => {
     renderLegal(page, locale)
     expect(screen.getAllByRole('heading', { name: new RegExp(heading) }).length).toBeGreaterThan(0)
