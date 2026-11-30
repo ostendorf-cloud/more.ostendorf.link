@@ -471,9 +471,10 @@ import { OPERATOR, STORAGE } from './operator'
           zugehörigen Design- und Bilddateien, für die Dateien, die Suchmaschinen auslesen, für die
           Kontaktdatei und für Anfragen an Adressen, die es auf dieser Website nicht gibt. Nicht
           gezählt werden Anfragen mit einer ungültig aufgebauten Adresse (zum Beispiel mit
-          verschlüsseltem Schrägstrich oder Prozentzeichen, mit Punkt am Anfang eines Pfadteils oder
-          mit leerem Pfadteil). Unser Server beantwortet sie sofort mit „nicht gefunden“; sie
-          erscheinen nur im Zugriffsprotokoll.
+          verschlüsseltem Schrägstrich, mit Prozentzeichen, mit umgekehrtem Schrägstrich, mit
+          verschlüsselten Punkten oder mit einem Pfadteil, der mit einem Punkt beginnt). Unser
+          Server beantwortet sie sofort mit „nicht gefunden“; sie erscheinen nur im
+          Zugriffsprotokoll.
         </p>
         <p>
           Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein
@@ -529,9 +530,9 @@ import { OPERATOR, STORAGE } from './operator'
           geändert“ antwortet. Die Kontaktdatei, Weiterleitungen, Fehlerseiten und Dateien wie
           Skripte und Bilder werden nicht gezählt. Nicht erfasst werden außerdem Aufrufe, bei denen
           Ihr Browser das Signal „Do Not Track“ (DNT) oder „Global Privacy Control“ (GPC) sendet,
-          Aufrufe, die Ihr Browser nur vorab lädt, Aufrufe, die Ihr Browser nicht als Seitenaufruf
-          kennzeichnet (zum Beispiel Abrufe durch ein Skript oder in einem eingebetteten Rahmen),
-          Aufrufe durch Bots und Anfragen aus privaten Adressbereichen.
+          Aufrufe, die Ihr Browser nur vorab lädt, Aufrufe, die Ihr Browser als etwas anderes als
+          einen Seitenaufruf kennzeichnet (zum Beispiel Abrufe durch ein Skript oder in einem
+          eingebetteten Rahmen), Aufrufe durch Bots und Anfragen aus privaten Adressbereichen.
         </p>
         <p>
           Die Statistikdaten werden nach 14 Monaten automatisch gelöscht. In den Sicherungskopien

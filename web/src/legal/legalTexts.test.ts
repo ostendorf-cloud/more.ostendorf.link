@@ -159,7 +159,8 @@ describe('the privacy policy', () => {
         // the rate limit
         'Bei IPv6 zählt er je Netz, nach den ersten 64 Bit der Adresse.',
         'Dieser Zähler existiert ausschließlich im Arbeitsspeicher unseres Servers.',
-        'Nicht gezählt werden Anfragen mit einer ungültig aufgebauten Adresse',
+        'Nicht gezählt werden Anfragen mit einer ungültig aufgebauten Adresse (zum Beispiel mit verschlüsseltem Schrägstrich, mit Prozentzeichen, mit umgekehrtem Schrägstrich, mit verschlüsselten Punkten oder mit einem Pfadteil, der mit einem Punkt beginnt).',
+        'Unser Server beantwortet sie sofort mit „nicht gefunden“; sie erscheinen nur im Zugriffsprotokoll.',
         // the server side counting
         'Umami läuft nicht in Ihrem Browser: Es wird kein Skript geladen, kein Cookie gesetzt',
         'gekürzt auf das Netz /24 (IPv4) bzw. /48 (IPv6); die vollständige IP-Adresse erhält Umami nicht',
@@ -167,7 +168,7 @@ describe('the privacy policy', () => {
         'Die Kontaktdatei, Weiterleitungen, Fehlerseiten und Dateien wie Skripte und Bilder werden nicht gezählt.',
         'Nicht erfasst werden außerdem Aufrufe, bei denen Ihr Browser das Signal „Do Not Track“ (DNT) oder „Global Privacy Control“ (GPC) sendet,',
         'Aufrufe, die Ihr Browser nur vorab lädt,',
-        'Aufrufe, die Ihr Browser nicht als Seitenaufruf kennzeichnet',
+        'Aufrufe, die Ihr Browser als etwas anderes als einen Seitenaufruf kennzeichnet (zum Beispiel Abrufe durch ein Skript oder in einem eingebetteten Rahmen),',
         'Aufrufe durch Bots und Anfragen aus privaten Adressbereichen.',
         // the contact file
         'Es entsteht nur der Eintrag in den Log-Dateien',
@@ -185,14 +186,15 @@ describe('the privacy policy', () => {
         "Your device's browser type (user agent) and any referrer URL are not recorded in the application access log.",
         'For IPv6 it counts per network, by the first 64 bits of the address.',
         "This counter exists only in our server's memory.",
-        'Requests with an invalidly built address are not counted',
+        'Requests with an invalidly built address are not counted (for example with an encoded slash, a percent sign, a backslash, encoded dots or a path segment that starts with a dot).',
+        'Our server answers them at once with "not found"; they appear only in the access log.',
         'Umami does not run in your browser: no script is loaded, no cookie is set',
         'shortened to the /24 network (IPv4) or the /48 network (IPv6); Umami does not receive the full IP address',
         'also when your browser only has a cached page revalidated and our server answers "not modified".',
         'The contact file, redirects, error pages and files such as scripts and images are not counted.',
         'Also not recorded are requests where your browser sends the "Do Not Track" (DNT) or "Global Privacy Control" (GPC) signal,',
         'requests your browser merely preloads,',
-        'requests your browser does not mark as a page visit',
+        'requests your browser marks as something other than a page visit (for example fetches by a script or inside an embedded frame),',
         'requests by bots and requests from private address ranges.',
         'Only the entry in the log files',
       ],
@@ -200,6 +202,16 @@ describe('the privacy policy', () => {
   ] as const)('pins the claims about what the site collects and keeps in %s', (locale, clauses) => {
     const text = textOf('privacy', locale)
     expect(clauses.filter((clause) => !text.includes(clause))).toEqual([])
+  })
+
+  it.each([
+    ['de', ['leerem Pfadteil', 'nicht als Seitenaufruf kennzeichnet']],
+    ['en', ['empty path segment', 'does not mark as a page visit']],
+  ] as const)('does not repeat the claims the server contradicts in %s', (locale, phrases) => {
+    // the outer mux redirects empty and dot segments before the limiter, and a
+    // request without Sec-Fetch-Dest is counted
+    const text = textOf('privacy', locale)
+    expect(phrases.filter((phrase) => text.includes(phrase))).toEqual([])
   })
 
   it.each(locales)('names every service the page links to in %s', (locale) => {

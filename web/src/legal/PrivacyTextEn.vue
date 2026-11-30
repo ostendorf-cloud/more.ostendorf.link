@@ -450,8 +450,8 @@ import { OPERATOR, STORAGE } from './operator'
           This rate limiting applies to requests to this website: to page views, to the design and
           image files that belong to them, to the files search engines read, to the contact file and
           to requests for addresses that do not exist on this website. Requests with an invalidly
-          built address are not counted (for example with an encoded slash or percent sign, with a
-          dot at the start of a path segment or with an empty path segment). Our server answers them
+          built address are not counted (for example with an encoded slash, a percent sign, a
+          backslash, encoded dots or a path segment that starts with a dot). Our server answers them
           at once with "not found"; they appear only in the access log.
         </p>
         <p>
@@ -505,9 +505,9 @@ import { OPERATOR, STORAGE } from './operator'
           has a cached page revalidated and our server answers "not modified". The contact file,
           redirects, error pages and files such as scripts and images are not counted. Also not
           recorded are requests where your browser sends the "Do Not Track" (DNT) or "Global Privacy
-          Control" (GPC) signal, requests your browser merely preloads, requests your browser does
-          not mark as a page visit (for example fetches by a script or inside an embedded frame),
-          requests by bots and requests from private address ranges.
+          Control" (GPC) signal, requests your browser merely preloads, requests your browser marks
+          as something other than a page visit (for example fetches by a script or inside an
+          embedded frame), requests by bots and requests from private address ranges.
         </p>
         <p>
           The statistics data is automatically deleted after 14 months. In the backup copies of the
