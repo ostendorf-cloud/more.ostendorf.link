@@ -49,8 +49,15 @@ node "$(go list -m -f '{{.Dir}}' github.com/ostendorf-cloud/govue)/web/scripts/g
 
 The seeds are set, a violet accent on a blue grey neutral. The favicon artwork is still a
 placeholder until the owner decides. `themeColorLight` and `themeColorDark` in
-`cmd/website/site.go` equal the `--color-bg` pair in `link.css`, and a test pins that. govue
-takes one pair per site, so the profile pages cannot carry their own, see the concept doc.
+`cmd/website/site.go` equal the `--color-bg` pair in `link.css`, and a test pins that. They are
+the site pair for any page without an entry, such as the 404 page.
+
+The profile and legal pages carry the bar colours of their own ground through govue's
+`Config.ThemeColorRoutes`, built by `themeColorRoutes()` in `site.go`, one entry per language.
+The pairs are `--vt-bg` in `vtech.css`, `--dv-bg` in `dev.css` and `--lg-bg` in `legal.css`.
+`TestThemeColorRoutesMatchTheBars` pins them, so change a background and its pair together.
+govue writes the tags into the served document, so a client side navigation keeps the tags of
+the page that was loaded.
 
 ## The profiles
 

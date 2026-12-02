@@ -101,6 +101,12 @@
   govue has no header text token and no footer tokens, so the roles are the only way in. A
   govue change would add `--color-header-text`, `--color-footer-bg`, `--color-footer-border`
   and a footer link token, and the remap could shrink to those.
+- The browser bar follows the page. govue's `Config.ThemeColorRoutes` gives each profile page
+  and each legal page, in both languages, a light and a dark `theme-color` equal to the page
+  background its bars take: `--vt-bg`, `--dv-bg` and `--lg-bg`. A page without an entry, such
+  as the 404 page, keeps the site pair, the `--color-bg` of the theme. `cmd/website` tests pin
+  every pair to its stylesheet. The tags apply to a full page load, a client side navigation
+  keeps the tags of the page that was loaded.
 - The page counts views with the shared Umami integration. The chart copies the siblings.
 - The chart carries a default deny NetworkPolicy and runs as user 65532.
 
@@ -127,11 +133,6 @@
 - Is the language cookie free of consent as the text says? No lawyer has checked that for this
   site.
 - Which favicon artwork does the page use? A neutral placeholder ships first. The theme seeds are set.
-- The `theme-color` meta tag is the shared background, so it differs from the profile bars. The
-  owner wants a value per profile and mode, equal to the bar colours. govue v0.12.0 cannot do
-  it: `Config.ThemeColor` and `ThemeColorDark` are one pair per site, written into every page,
-  and a page that carries a theme-color tag of its own is refused. It needs a govue change, such
-  as a per route pair in `frontend.Config` that the head injection uses.
 - The dev tagline is "DevOps & Cloud Engineer", taken from the old page without the employer.
 - Which file name does the download use? Proposal: `simon-ostendorf.vcf` at `/contact.vcf`.
 - Which phone type does the VCF carry? The build writes none.
