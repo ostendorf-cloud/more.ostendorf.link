@@ -9,6 +9,7 @@ import (
 
 	"github.com/ostendorf-cloud/govue/analytics"
 	"github.com/ostendorf-cloud/govue/clientip"
+	"github.com/ostendorf-cloud/govue/favicon"
 	"github.com/ostendorf-cloud/govue/frontend"
 	"github.com/ostendorf-cloud/govue/language"
 	"github.com/ostendorf-cloud/govue/middleware"
@@ -18,12 +19,22 @@ import (
 	"github.com/ostendorf-cloud/more.ostendorf.link/internal/server"
 )
 
-// The browser bar colours, the two ends of the theme's --color-bg: light first, dark
-// second. govue writes one theme-color tag per mode from them. contact_test.go compares them
-// with web/src/theme/link.css, so a new theme cannot leave them behind.
+// The site's browser bar colours, the two ends of the theme's --color-bg: light first, dark
+// second. govue writes one theme-color tag per mode from them, and a page without an entry in
+// themeColorRoutes carries them. contact_test.go compares them with web/src/theme/link.css, so
+// a new theme cannot leave them behind.
 const (
 	themeColorLight = "#cad0e6"
 	themeColorDark  = "#030512"
+)
+
+// The browser bar colours of the pages whose bars take another ground than the theme: the page
+// background of each profile and of the legal pages, light first, dark second. contact_test.go
+// compares them with --vt-bg in vtech.css, --dv-bg in dev.css and --lg-bg in legal.css.
+var (
+	vtechThemeColors = favicon.ThemeColors{Light: "#f3f0fd", Dark: "#07060f"}
+	devThemeColors   = favicon.ThemeColors{Light: "#f5f1e8", Dark: "#05070d"}
+	legalThemeColors = favicon.ThemeColors{Light: "#f4f4f4", Dark: "#0d0d0d"}
 )
 
 // maxRateLimitKeys bounds the client addresses the rate limiter tracks, the bound govue's
@@ -46,6 +57,19 @@ func profileRedirects() []frontend.Redirect {
 		)
 	}
 	return redirects
+}
+
+// themeColorRoutes gives each profile page and each legal page the bar colours of its own
+// ground. govue takes the decoded sitemap path as the key and one entry per language.
+func themeColorRoutes() map[string]favicon.ThemeColors {
+	routes := make(map[string]favicon.ThemeColors)
+	for _, lang := range languages {
+		routes["/"+lang+"/vtech"] = vtechThemeColors
+		routes["/"+lang+"/dev"] = devThemeColors
+		routes["/"+lang+"/imprint"] = legalThemeColors
+		routes["/"+lang+"/privacy"] = legalThemeColors
+	}
+	return routes
 }
 
 // newServer builds govue's frontend server from the build and cfg, and the public handler
@@ -89,12 +113,14 @@ func newServer(cfg config.Config, build fs.FS, logger *slog.Logger, umamiHTTP *h
 		Language:       language.Config{Languages: languages, Default: languages[0]},
 		ThemeColor:     themeColorLight,
 		ThemeColorDark: themeColorDark,
-		Redirects:      profileRedirects(),
-		Security:       &security,
-		ClientIP:       resolver,
-		Analytics:      views,
-		RateLimit:      rateLimit,
-		Logger:         logger,
+		// ThemeColorRoutes: the bars of the profile and legal pages.
+		ThemeColorRoutes: themeColorRoutes(),
+		Redirects:        profileRedirects(),
+		Security:         &security,
+		ClientIP:         resolver,
+		Analytics:        views,
+		RateLimit:        rateLimit,
+		Logger:           logger,
 	})
 	if err != nil {
 		// Nothing was served, so nothing is queued.

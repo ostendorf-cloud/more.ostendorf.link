@@ -341,6 +341,46 @@ func TestStatusesOfTheSmokeTest(t *testing.T) {
 	}
 }
 
+// TestThemeColorTagsOfTheRealBuild checks the served pages: each profile and legal page carries
+// the pair of its own bars, and the 404 page keeps the site pair.
+func TestThemeColorTagsOfTheRealBuild(t *testing.T) {
+	h := newTestHandler(t)
+	tag := func(color, media string) string {
+		return `<meta name="theme-color" content="` + color + `" media="(prefers-color-scheme: ` + media + `)">`
+	}
+	for _, tt := range []struct {
+		path        string
+		code        int
+		light, dark string
+	}{
+		{"/de/vtech", http.StatusOK, vtechThemeColors.Light, vtechThemeColors.Dark},
+		{"/en/vtech", http.StatusOK, vtechThemeColors.Light, vtechThemeColors.Dark},
+		{"/de/dev", http.StatusOK, devThemeColors.Light, devThemeColors.Dark},
+		{"/en/dev", http.StatusOK, devThemeColors.Light, devThemeColors.Dark},
+		{"/de/imprint", http.StatusOK, legalThemeColors.Light, legalThemeColors.Dark},
+		{"/en/imprint", http.StatusOK, legalThemeColors.Light, legalThemeColors.Dark},
+		{"/de/privacy", http.StatusOK, legalThemeColors.Light, legalThemeColors.Dark},
+		{"/en/privacy", http.StatusOK, legalThemeColors.Light, legalThemeColors.Dark},
+		{"/de/nowhere", http.StatusNotFound, themeColorLight, themeColorDark},
+	} {
+		t.Run(tt.path, func(t *testing.T) {
+			rec := get(t, h, tt.path, "")
+			if rec.Code != tt.code {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.code)
+			}
+			body := rec.Body.String()
+			for _, want := range []string{tag(tt.light, "light"), tag(tt.dark, "dark")} {
+				if !strings.Contains(body, want) {
+					t.Errorf("%s lacks %s", tt.path, want)
+				}
+			}
+			if n := strings.Count(body, `<meta name="theme-color"`); n != 2 {
+				t.Errorf("%s has %d theme-color tags, want 2", tt.path, n)
+			}
+		})
+	}
+}
+
 func TestContactDownload(t *testing.T) {
 	h := newTestHandler(t)
 	rec := get(t, h, "/contact.vcf", "")
