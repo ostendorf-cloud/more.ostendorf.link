@@ -94,9 +94,12 @@ config:
   # LOG_LEVEL: debug, info, warn or error.
   logLevel: "info"
   # TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of this
-  # service, whose X-Forwarded-For header is believed. Behind an Ingress or a
-  # Gateway set this to the proxy's address range, or page view counting sees
-  # only the proxy and counts nothing. Empty trusts no header.
+  # service, whose X-Forwarded-For header is believed. Required while
+  # ingress.enabled or httpRoute.enabled is true, the render fails without it:
+  # with no value page view counting sees only the proxy and counts nothing.
+  # List the address range of the controller or Gateway pods, not the whole pod
+  # range of the cluster. The schema refuses a range with the prefix length 0.
+  # Empty trusts no header.
   trustedProxyCidrs: ""
   # Server side page view counting through Umami. Neither value is a secret:
   # the URL carries no credentials and the website id is a public identifier.
@@ -111,7 +114,8 @@ config:
 # The NetworkPolicy, see templates/networkpolicy.yaml. Defaults to false: it
 # cannot render without networkPolicy.ingressController, the namespace of your
 # ingress controller or Gateway, which no default could name for every
-# cluster. Set it to true together with that selector. The object does nothing
+# cluster. Set it to true together with that selector: the policy then admits
+# the http port from that controller only. The object does nothing
 # on a cluster whose CNI does not enforce NetworkPolicy, with no error either way.
 # Egress is denied entirely by default. Only while config.umami.url is set does
 # the policy allow DNS (networkPolicy.dns) and Umami (networkPolicy.umami).

@@ -88,7 +88,8 @@
         },
         "trustedProxyCidrs": {
           "type": "string",
-          "description": "Comma separated CIDRs of the proxies in front of the service (TRUSTED_PROXIES). Empty trusts no X-Forwarded-For header."
+          "not": { "pattern": "/0+([^0-9]|$)" },
+          "description": "Comma separated CIDRs of the proxies in front of the service (TRUSTED_PROXIES). Empty trusts no X-Forwarded-For header, and a template fail guard requires a value while ingress or httpRoute is enabled. A range with the prefix length 0 is refused: list the controller pods, not the whole pod range."
         },
         "umami": {
           "type": "object",

@@ -70,7 +70,7 @@ tasks:
       INGRESS_SET1: config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
       INGRESS_SET2: ingress.hosts[0].host=more.ostendorf.link
       INGRESS_SET3: ingress.hosts[0].paths[0].path=/,ingress.hosts[0].paths[0].pathType=Prefix
-      HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
+      HTTPROUTE_SET1: config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
     cmds:
       - helm lint charts/more-ostendorf-link
@@ -92,7 +92,7 @@ tasks:
       INGRESS_SET1: config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
       INGRESS_SET2: ingress.hosts[0].host=more.ostendorf.link
       INGRESS_SET3: ingress.hosts[0].paths[0].path=/,ingress.hosts[0].paths[0].pathType=Prefix
-      HTTPROUTE_SET1: httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
+      HTTPROUTE_SET1: config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
       # --set splits a key at every dot, and the backslash escape does not survive the
       # Task shell, so the label key kubernetes.io/metadata.name would become a nested

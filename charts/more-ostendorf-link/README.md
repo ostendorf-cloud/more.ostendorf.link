@@ -46,7 +46,7 @@ never both: the render fails when both are true.
 | `httpRoute.parentRefs.name`, `.namespace`, `.sectionName` | The `Gateway`, name and namespace are required when enabled | `""` |
 | `config.siteUrl` | `SITE_URL`, empty keeps the application default | `""` |
 | `config.logLevel` | `LOG_LEVEL` | `info` |
-| `config.trustedProxyCidrs` | `TRUSTED_PROXIES`, set it behind an ingress or a Gateway | `""` |
+| `config.trustedProxyCidrs` | `TRUSTED_PROXIES`, required while `ingress.enabled` or `httpRoute.enabled` is true | `""` |
 | `config.umami.url`, `config.umami.websiteId` | Server side counting, both or neither | `""` |
 | `networkPolicy.enabled` | Render a `NetworkPolicy` | `false` |
 | `networkPolicy.ingressController` | Namespace and pods allowed to reach the public port, the namespace selector is required when enabled | `{}` |
@@ -58,6 +58,18 @@ never both: the render fails when both are true.
 | `nodeSelector`, `tolerations`, `affinity` | Scheduling | empty |
 
 `values.schema.json` rejects a misconfiguration early.
+
+## Trusted proxies
+
+- `config.trustedProxyCidrs` lists the pods of the ingress controller or the Gateway, comma
+  separated. It does not list the whole pod range of the cluster.
+- A range wider than the controller pods makes every pod in it a trusted source of
+  `X-Forwarded-For`. Name the narrowest range that holds the controller pods.
+- The render fails while `ingress.enabled` or `httpRoute.enabled` is true and the value is empty.
+- The schema refuses a range with the prefix length 0, such as `0.0.0.0/0` or `::/0`.
+- `networkPolicy.enabled` with `networkPolicy.ingressController` limits the public port to the
+  controller. The namespace selector is required while the policy is on, an empty pod selector
+  admits every pod of that namespace.
 
 The `NetworkPolicy` denies all egress by default: the page reaches nothing. Only while
 `config.umami.url` is set does it allow DNS and the Umami destination, and `networkPolicy.umami`

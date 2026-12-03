@@ -14,6 +14,15 @@ spec:
   {{- if and .Values.ingress.enabled .Values.httpRoute.enabled }}
   {{ fail "ingress.enabled and httpRoute.enabled cannot both be true: pick one external route and turn the other off." }}
   {{- end }}
+  {{/*
+  Behind an Ingress or an HTTPRoute every request arrives from the proxy, so
+  the proxy range must be named. The guard covers both kinds and lives here
+  for the same reason as the one above. The schema refuses a range with the
+  prefix length 0, see values.schema.json.
+  */}}
+  {{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not (.Values.config.trustedProxyCidrs | default "" | trim)) }}
+  {{ fail "config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true: with no trusted proxy every request is attributed to its TCP peer, which behind the Ingress or Gateway is the proxy's own address. Page view counting then sees only the proxy. Set it to the address range of the ingress controller or Gateway pods, comma separated; see README.md." }}
+  {{- end }}
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:

@@ -6,6 +6,8 @@ templates:
 tests:
   - it: renders an Ingress and no HTTPRoute when only ingress is enabled
     set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
       ingress:
         enabled: true
     asserts:
@@ -25,6 +27,8 @@ tests:
 
   - it: renders an HTTPRoute and no Ingress when only httpRoute is enabled
     set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
       httpRoute:
         enabled: true
         hostnames:
@@ -54,6 +58,8 @@ tests:
   - it: fails the render when both ingress and httpRoute are enabled
     template: templates/deployment.yaml
     set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
       ingress:
         enabled: true
       httpRoute:
@@ -70,6 +76,8 @@ tests:
   - it: fails the render when the HTTPRoute names no Gateway
     template: templates/httproute.yaml
     set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
       httpRoute:
         enabled: true
     asserts:
@@ -79,6 +87,8 @@ tests:
   - it: fails the render when the HTTPRoute names no Gateway namespace
     template: templates/httproute.yaml
     set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
       httpRoute:
         enabled: true
         parentRefs:
