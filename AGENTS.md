@@ -127,6 +127,16 @@ not legal advice. There is no terms page, so `/terms` and `/agb` answer 404, and
 `govue`, with a regex manager for the `&path:/web` specifier that Renovate's npm manager skips.
 The group's `constraints.pnpm` equals the pin in `mise.toml`: move both together.
 
+## The chart validates the trusted proxy value
+
+- `config.trustedProxyCidrs` lists the controller or Gateway pods, not the whole pod range. The
+  guard in `templates/deployment.yaml` fails the render while `ingress.enabled` or
+  `httpRoute.enabled` is true and the value is empty.
+- `values.schema.json` refuses a prefix length 0. `tests/trusted_proxies_test.yaml` pins both.
+- A test or a `task lint:helm` case that turns a route on sets `config.trustedProxyCidrs`.
+- The NetworkPolicy admits the http port only from `networkPolicy.ingressController` and needs its
+  namespace selector while the policy is on. It also denies all egress by itself.
+
 ## Verify before committing
 
 ```sh
