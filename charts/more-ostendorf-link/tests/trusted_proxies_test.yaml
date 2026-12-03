@@ -1,0 +1,205 @@
+suite: trusted proxies
+# The guard lives in templates/deployment.yaml, which always renders. The prefix length 0 rule
+# lives in values.schema.json, which helm applies before any template renders.
+templates:
+  - templates/deployment.yaml
+  - templates/networkpolicy.yaml
+tests:
+  - it: renders with no route and no trusted proxy, the default
+    template: templates/deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: fails when the Ingress is enabled without config.trustedProxyCidrs
+    template: templates/deployment.yaml
+    set:
+      ingress:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when the HTTPRoute is enabled without config.trustedProxyCidrs
+    template: templates/deployment.yaml
+    set:
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: fails when a route is enabled and config.trustedProxyCidrs holds only blanks
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: "  "
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+
+  - it: renders the Ingress with a trusted proxy range
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: 10.0.0.0/8
+
+  - it: renders the HTTPRoute with a trusted proxy range
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8,192.168.1.10
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: 10.0.0.0/8,192.168.1.10
+
+  - it: accepts a range whose prefix length only contains a zero
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/16,10.20.0.0/10,2001:db8::/32
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: refuses the IPv4 range with the prefix length 0
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: 0.0.0.0/0
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs
+
+  - it: refuses the IPv6 range with the prefix length 0
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: "::/0"
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs
+
+  - it: refuses a prefix length 0 at the end of a list
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8,0.0.0.0/0
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs
+
+  - it: refuses a prefix length 0 at the start of a list
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: 0.0.0.0/0,10.0.0.0/8
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs
+
+  - it: refuses a prefix length 0 after a space in a list
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8, 0.0.0.0/0
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs
+
+  - it: refuses a prefix length written with leading zeros
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: 0.0.0.0/00
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs
+
+  - it: fails the NetworkPolicy while a route is on and no controller namespace is named
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+      networkPolicy:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: networkPolicy.ingressController.namespaceSelector is required when networkPolicy.enabled is true
+
+  - it: fails the NetworkPolicy while an HTTPRoute is on and only a pod selector is named
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        enabled: true
+        ingressController:
+          podSelector:
+            app.kubernetes.io/name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: networkPolicy.ingressController.namespaceSelector is required when networkPolicy.enabled is true
+
+  - it: admits the public port from the named controller only while a route is on
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxyCidrs: 10.0.0.0/8
+      ingress:
+        enabled: true
+      networkPolicy:
+        enabled: true
+        ingressController:
+          namespaceSelector:
+            kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            app.kubernetes.io/name: ingress-nginx
+    asserts:
+      - lengthEqual:
+          path: spec.ingress
+          count: 1
+      - equal:
+          path: spec.ingress[0]
+          value:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: ingress-nginx
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: ingress-nginx
+            ports:
+              - protocol: TCP
+                port: 8080
