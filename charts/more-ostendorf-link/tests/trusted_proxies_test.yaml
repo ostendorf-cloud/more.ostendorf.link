@@ -131,6 +131,44 @@ tests:
       - failedTemplate:
           errorPattern: config.trustedProxyCidrs
 
+  # The application trims every entry with strings.TrimSpace, which also strips a vertical
+  # tab and Unicode spaces. The schema rule treats any non digit after the zeros as the end.
+  - it: refuses a prefix length 0 followed by a no break space
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: "0.0.0.0/0 "
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs
+
+  - it: refuses a prefix length 0 followed by a vertical tab
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: "::/0\v"
+    asserts:
+      - failedTemplate:
+          errorPattern: config.trustedProxyCidrs
+
+  - it: accepts a list with the prefix lengths 20 and 8 and a single address
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: "10.0.0.0/20,fd00::/8,10.1.2.3"
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: accepts a list with the prefix lengths 10 and 80 and single addresses
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxyCidrs: "10.0.0.0/8, 100.64.0.0/10, fd00::/80, ::1/128, 10.42.1.10"
+    asserts:
+      - isKind:
+          of: Deployment
+
   - it: refuses a prefix length written with leading zeros
     template: templates/deployment.yaml
     set:
