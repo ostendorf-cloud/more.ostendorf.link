@@ -9,6 +9,8 @@ Helm chart for the link page of Simon Ostendorf.
   release's namespace. The chart ships neither.
 - For `networkPolicy.enabled`, a CNI that enforces `NetworkPolicy`. Without one the object does
   nothing and raises no error.
+- For `metrics.serviceMonitor.enabled`, the `ServiceMonitor` CRD of the Prometheus Operator. The
+  chart ships no CRD.
 
 ## Install
 
@@ -50,7 +52,10 @@ never both: the render fails when both are true.
 | `config.umami.url`, `config.umami.websiteId` | Server side counting, both or neither | `""` |
 | `networkPolicy.enabled` | Render a `NetworkPolicy` | `false` |
 | `networkPolicy.ingressController` | Namespace and pods allowed to reach the public port, the namespace selector is required when enabled | `{}` |
-| `networkPolicy.metrics` | Who may reach the admin port, empty renders no rule | `{}` |
+| `networkPolicy.scraper.from` | Peers that may reach the admin port, a raw NetworkPolicy peer list, an empty list fails the render | every pod of the namespace `monitoring` |
+| `metrics.serviceMonitor.enabled` | Render a `ServiceMonitor` for the port `admin` and the path `/metrics` | `false` |
+| `metrics.serviceMonitor.interval` | Scrape interval such as `30s`, empty leaves the field out | `""` |
+| `metrics.serviceMonitor.labels` | Extra labels on the `ServiceMonitor`, for example the label the Prometheus selects by | `{}` |
 | `networkPolicy.dns` | DNS egress destination, used only while counting is on | kube-dns in `kube-system` |
 | `networkPolicy.umami` | Egress to Umami, required when counting is on and the policy is enabled | port `443` |
 | `resources` | Requests and limits, no CPU limit | see `values.yaml` |
@@ -75,8 +80,42 @@ The `NetworkPolicy` denies all egress by default: the page reaches nothing. Only
 `config.umami.url` is set does it allow DNS and the Umami destination, and `networkPolicy.umami`
 is then required.
 
+## Metrics
+
+- The Service names the admin port `admin`. The application serves `/metrics` there.
+- `metrics.serviceMonitor.enabled` renders a `ServiceMonitor` that selects this chart's Service and
+  scrapes the port `admin`, path `/metrics`. It is off by default.
+- `metrics.serviceMonitor.labels` adds labels on top of the chart's labels. A key that both set
+  takes the value from `labels`.
+- The `NetworkPolicy` admits the admin port from `networkPolicy.scraper.from` only. The chart
+  takes the rule from the `ostendorf-netpol` library chart, which it depends on for that helper
+  alone.
+- The default peer is every pod of the namespace `monitoring`. That namespace is not verified
+  against a running collector. Check it and override the list where it differs.
+- An empty `networkPolicy.scraper.from` fails the render.
+
 ## Upgrade notes
 
+- `networkPolicy.metrics` is removed. It took a `namespaceSelector` and a `podSelector` as label
+  maps and rendered no rule while both were empty. The render now fails while either one is set,
+  so no old override is dropped silently. Move the labels to `networkPolicy.scraper.from`, a raw
+  list of peers:
+
+  ```yaml
+  networkPolicy:
+    scraper:
+      from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alloy
+  ```
+
+- The admin rule now renders whenever `networkPolicy.enabled` is true, from the default peer
+  unless overridden. Before, no rule existed while `networkPolicy.metrics` was empty. The list
+  cannot be empty to switch the rule off, because the render fails.
 - Neither Umami value is a secret, so the chart has no `Secret`.
 - The chart takes its default image tag from `appVersion`, which release-me stamps on every
   release together with `version`.

@@ -111,6 +111,20 @@ config:
     # UMAMI_WEBSITE_ID: the website's UUID in Umami.
     websiteId: ""
 
+# Scraping of the admin port, see templates/servicemonitor.yaml. The endpoint
+# is fixed: the Service port named admin, path /metrics.
+metrics:
+  # A ServiceMonitor for the Prometheus Operator. Off by default, because it
+  # needs the ServiceMonitor CRD. This chart never ships the CRD.
+  serviceMonitor:
+    enabled: false
+    # How often Prometheus scrapes, for example 30s. Empty leaves the field
+    # out, so the scrape interval of the Prometheus applies.
+    interval: ""
+    # Extra labels on the ServiceMonitor, for example the label that the
+    # Prometheus selects monitors by. They come on top of the chart's labels.
+    labels: {}
+
 # The NetworkPolicy, see templates/networkpolicy.yaml. Defaults to false: it
 # cannot render without networkPolicy.ingressController, the namespace of your
 # ingress controller or Gateway, which no default could name for every
@@ -129,12 +143,20 @@ networkPolicy:
   ingressController:
     namespaceSelector: {}
     podSelector: {}
-  # Optional: who may reach the admin port (health, readiness, metrics), for
-  # example a Prometheus. Both empty renders no rule: only the node's own
-  # kubelet probes reach the admin port then.
-  metrics:
-    namespaceSelector: {}
-    podSelector: {}
+  # Who may reach the admin port (health, readiness, metrics): a raw list of
+  # NetworkPolicy peers, each a podSelector, a namespaceSelector, both, or an
+  # ipBlock. The rule comes from the ostendorf-netpol library and renders
+  # whenever the policy is enabled. An empty list fails the render, as it would
+  # admit the admin port from every source. The default is every pod of the
+  # namespace monitoring, which is not verified against a running collector:
+  # check it against the cluster and override the list where it differs. Helm
+  # replaces a list as a whole, so an override does not add to the default.
+  # This replaces networkPolicy.metrics, which now fails the render when set.
+  scraper:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
   # DNS egress destination, kube-dns by default. It renders only while
   # config.umami.url is set, as the Umami host is the only name to resolve.
   # Helm merges a map override key by key: an override under another key is

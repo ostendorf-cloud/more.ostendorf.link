@@ -1,0 +1,28 @@
+{{- /*
+A ServiceMonitor for the Prometheus Operator, copied from the reference template of the
+ostendorf-cloud/charts repository (test-charts/ostendorf-netpol/templates/servicemonitor.yaml) and
+renamed to this chart's helpers. It renders nothing while metrics.serviceMonitor.enabled is false.
+It selects this chart's Service by the selector labels and scrapes the Service port named admin,
+path /metrics. The ServiceMonitor CRD is needed only while the switch is on.
+*/}}
+{{- if .Values.metrics.serviceMonitor.enabled }}
+{{- $sm := .Values.metrics.serviceMonitor }}
+{{- /* The extra labels win over a label of the chart with the same key, so no key renders twice. */}}
+{{- $labels := mergeOverwrite (include "more-ostendorf-link.labels" . | fromYaml) ($sm.labels | default dict) }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "more-ostendorf-link.fullname" . }}
+  labels:
+    {{- toYaml $labels | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "more-ostendorf-link.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: admin
+      path: /metrics
+      {{- with $sm.interval }}
+      interval: {{ . | quote }}
+      {{- end }}
+{{- end }}
