@@ -15,3 +15,8 @@ maintainers:
 keywords:
   - website
   - vue
+# A library chart: it renders no object. The chart uses its scraperRule helper only.
+dependencies:
+  - name: ostendorf-netpol
+    version: 0.2.0
+    repository: oci://ghcr.io/ostendorf-cloud/charts

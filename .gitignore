@@ -35,5 +35,8 @@ coverage/
 # which is what a sandboxed run does.
 .pnpm-store/
 
+# The chart dependency that helm dependency build fetches.
+charts/*/charts/
+
 # Task's scratch directory. `task test:helm` builds a helm plugin directory here.
 .task/

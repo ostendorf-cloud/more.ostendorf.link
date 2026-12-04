@@ -136,6 +136,10 @@ The group's `constraints.pnpm` equals the pin in `mise.toml`: move both together
 - A test or a `task lint:helm` case that turns a route on sets `config.trustedProxyCidrs`.
 - The NetworkPolicy admits the http port only from `networkPolicy.ingressController` and needs its
   namespace selector while the policy is on. It also denies all egress by itself.
+- The admin port is admitted from `networkPolicy.scraper.from` through the `ostendorf-netpol`
+  library chart's `scraperRule`. The rule is always on while the policy is on, an empty list fails
+  the render, and the default peer is the namespace `monitoring`. `metrics.serviceMonitor.enabled`
+  renders an optional ServiceMonitor for the port `admin`.
 
 ## Verify before committing
 

@@ -1,0 +1,25 @@
+suite: Service
+templates:
+  - templates/service.yaml
+tests:
+  - it: exposes the admin port under the name admin, which the ServiceMonitor scrapes
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            port: 8081
+            targetPort: admin
+            protocol: TCP
+            name: admin
+
+  - it: follows service.adminPort
+    set:
+      service:
+        adminPort: 9000
+    asserts:
+      - equal:
+          path: spec.ports[1].port
+          value: 9000
+      - equal:
+          path: spec.ports[1].name
+          value: admin

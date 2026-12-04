@@ -35,7 +35,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.ingress
-          count: 1
+          count: 2
       - equal:
           path: spec.ingress[0].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
           value: ingress-nginx
@@ -53,22 +53,78 @@ tests:
     asserts:
       - failedTemplate: {}
 
-  - it: admits the metrics scraper on the admin port only when one is named
+  - it: admits the monitoring namespace on the admin port by default
+    asserts:
+      - equal:
+          path: spec.ingress[1]
+          value:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+            ports:
+              - protocol: TCP
+                port: 8081
+
+  - it: replaces the default scraper peers instead of adding to them
+    set:
+      networkPolicy:
+        scraper:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: observability
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: alloy
+    asserts:
+      - lengthEqual:
+          path: spec.ingress
+          count: 2
+      - equal:
+          path: spec.ingress[1].from
+          value:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: observability
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: alloy
+
+  - it: follows service.adminPort in the scraper rule
+    set:
+      service:
+        adminPort: 9000
+    asserts:
+      - equal:
+          path: spec.ingress[1].ports
+          value:
+            - protocol: TCP
+              port: 9000
+
+  - it: fails the render when the scraper peer list is empty
+    set:
+      networkPolicy:
+        scraper:
+          from: []
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            networkPolicy.scraper.from must name the scraper: a rule with no peer would admit the
+            admin port from every source.
+
+  - it: fails the render on the removed networkPolicy.metrics value
     set:
       networkPolicy:
         metrics:
           namespaceSelector:
             kubernetes.io/metadata.name: monitoring
     asserts:
-      - lengthEqual:
-          path: spec.ingress
-          count: 2
-      - equal:
-          path: spec.ingress[1].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
-          value: monitoring
-      - equal:
-          path: spec.ingress[1].ports[0].port
-          value: 8081
+      - failedTemplate:
+          errorMessage: >-
+            networkPolicy.metrics was replaced by networkPolicy.scraper.from, a list of NetworkPolicy
+            peers. Move the selectors there, for example from: [{namespaceSelector: {matchLabels:
+            {kubernetes.io/metadata.name: monitoring}}}].
 
   - it: renders no egress rule by default, so the Egress policy type denies all egress
     asserts:
