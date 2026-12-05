@@ -35,11 +35,18 @@ cleanup() {
 trap cleanup EXIT
 
 # ALLOW_PLAIN_HTTP drops the HSTS header, which a smoke test over plain HTTP
-# has no use for.
+# has no use for. The server refuses to start without the five required
+# OPERATOR_* values, so the run sets example ones, and one optional value.
 docker run \
   --detach \
   --name "$container" \
   --env ALLOW_PLAIN_HTTP=true \
+  --env OPERATOR_NAME="Example Operator" \
+  --env OPERATOR_STREET="Example Street 1" \
+  --env OPERATOR_POSTAL_CODE=12345 \
+  --env OPERATOR_CITY="Example City" \
+  --env OPERATOR_EMAIL=contact@example.org \
+  --env OPERATOR_PHONE="+49 30 0000000" \
   --publish "127.0.0.1:8080:8080" \
   --publish "127.0.0.1:8081:8081" \
   "$image" >/dev/null

@@ -1,5 +1,10 @@
 version: "3"
 
+vars:
+  # The required operator values: the chart fails the render without them. --set-string keeps
+  # the postal code a string, and the quoted list keeps the spaces. Example values only.
+  OPERATOR_SET: operator.name=Example Operator,operator.street=Example Street 1,operator.postalCode=12345,operator.city=Example City,operator.email=contact@example.org
+
 tasks:
   setup:
     desc: Install the pinned toolchain
@@ -84,12 +89,16 @@ tasks:
       HTTPROUTE_SET1: config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
     cmds:
-      - helm lint charts/more-ostendorf-link
       - >-
         helm lint charts/more-ostendorf-link
+        --set-string '{{.OPERATOR_SET}}'
+      - >-
+        helm lint charts/more-ostendorf-link
+        --set-string '{{.OPERATOR_SET}}'
         --set {{.INGRESS_SET1}},{{.INGRESS_SET2}},{{.INGRESS_SET3}}
       - >-
         helm lint charts/more-ostendorf-link
+        --set-string '{{.OPERATOR_SET}}'
         --set {{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
 
   # kubeconform's default schema location carries no Gateway API schemas. A second
@@ -118,26 +127,31 @@ tasks:
     cmds:
       - >-
         helm template charts/more-ostendorf-link
+        --set-string '{{.OPERATOR_SET}}'
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/more-ostendorf-link
+        --set-string '{{.OPERATOR_SET}}'
         --set {{.INGRESS_SET1}},{{.INGRESS_SET2}},{{.INGRESS_SET3}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/more-ostendorf-link
+        --set-string '{{.OPERATOR_SET}}'
         --set {{.HTTPROUTE_SET1}},{{.HTTPROUTE_SET2}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/more-ostendorf-link
+        --set-string '{{.OPERATOR_SET}}'
         --set {{.NETPOL_SET1}},{{.NETPOL_SET2}}
         --set-json '{{.NETPOL_JSON}}'
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'
       - >-
         helm template charts/more-ostendorf-link
+        --set-string '{{.OPERATOR_SET}}'
         --set {{.SERVICEMONITOR_SET}}
         | kubeconform -strict -summary -schema-location default
         -schema-location '{{.GATEWAY_API_SCHEMA_1}}{{.GATEWAY_API_SCHEMA_2}}'

@@ -15,6 +15,22 @@ services:
       UMAMI_URL: "${UMAMI_URL:-}"
       UMAMI_WEBSITE_ID: "${UMAMI_WEBSITE_ID:-}"
       TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
+      # The operator of the imprint and the privacy page. The five required
+      # values come from .env or the shell, and compose stops with the name of
+      # a missing one. Copy .env.example for example values. The optional ones
+      # leave their line out of the page while empty.
+      OPERATOR_NAME: "${OPERATOR_NAME:?set OPERATOR_NAME in .env}"
+      OPERATOR_STREET: "${OPERATOR_STREET:?set OPERATOR_STREET in .env}"
+      OPERATOR_POSTAL_CODE: "${OPERATOR_POSTAL_CODE:?set OPERATOR_POSTAL_CODE in .env}"
+      OPERATOR_CITY: "${OPERATOR_CITY:?set OPERATOR_CITY in .env}"
+      OPERATOR_EMAIL: "${OPERATOR_EMAIL:?set OPERATOR_EMAIL in .env}"
+      OPERATOR_COUNTRY: "${OPERATOR_COUNTRY:-}"
+      OPERATOR_PHONE: "${OPERATOR_PHONE:-}"
+      OPERATOR_REPRESENTATIVE: "${OPERATOR_REPRESENTATIVE:-}"
+      OPERATOR_REGISTER: "${OPERATOR_REGISTER:-}"
+      OPERATOR_VAT_ID: "${OPERATOR_VAT_ID:-}"
+      OPERATOR_CONTENT_RESPONSIBLE: "${OPERATOR_CONTENT_RESPONSIBLE:-}"
+      OPERATOR_DATA_PROTECTION: "${OPERATOR_DATA_PROTECTION:-}"
     ports:
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:8081:8081"
