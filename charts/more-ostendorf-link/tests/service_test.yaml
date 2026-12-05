@@ -1,6 +1,15 @@
 suite: Service
 templates:
   - templates/service.yaml
+# The operator values are required, so every suite sets the five of them. operator_test.yaml
+# covers the operator itself.
+set:
+  operator:
+    name: Example Operator
+    street: Example Street 1
+    postalCode: "12345"
+    city: Example City
+    email: contact@example.org
 tests:
   - it: exposes the admin port under the name admin, which the ServiceMonitor scrapes
     asserts:

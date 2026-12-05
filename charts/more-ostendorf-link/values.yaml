@@ -111,6 +111,43 @@ config:
     # UMAMI_WEBSITE_ID: the website's UUID in Umami.
     websiteId: ""
 
+# The operator of the site, named in the imprint and the privacy page and used
+# for the contact links and the contact card. Rendered as the OPERATOR_*
+# environment variables. name, street, postalCode, city and email are
+# required: the render fails when one is empty, and the application refuses to
+# start without them or with a placeholder such as "TODO" or "[City]". The
+# chart carries no default, since a placeholder here would end up on a public
+# legal page. The values are public page content, not secrets. The optional
+# fields leave their line out of the page while they are empty. Quote
+# postalCode, or pass it with --set-string, so a leading zero survives.
+operator:
+  # OPERATOR_NAME: the name in the imprint and the privacy page.
+  name: ""
+  # OPERATOR_STREET
+  street: ""
+  # OPERATOR_POSTAL_CODE
+  postalCode: ""
+  # OPERATOR_CITY
+  city: ""
+  # OPERATOR_EMAIL: one @ with text on both sides and a dot in the domain.
+  email: ""
+  # OPERATOR_COUNTRY
+  country: ""
+  # OPERATOR_PHONE: in international form, for example +49 30 0000000. The
+  # WhatsApp link (wa.me) is built from the digits, so a national number does
+  # not open the right chat.
+  phone: ""
+  # OPERATOR_REPRESENTATIVE: who represents the operator.
+  representative: ""
+  # OPERATOR_REGISTER: the register entry.
+  register: ""
+  # OPERATOR_VAT_ID
+  vatId: ""
+  # OPERATOR_CONTENT_RESPONSIBLE
+  contentResponsible: ""
+  # OPERATOR_DATA_PROTECTION: a data protection contact that differs from email.
+  dataProtection: ""
+
 # Scraping of the admin port, see templates/servicemonitor.yaml. The endpoint
 # is fixed: the Service port named admin, path /metrics.
 metrics:

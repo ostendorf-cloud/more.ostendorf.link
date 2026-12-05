@@ -2,6 +2,12 @@ suite: NetworkPolicy
 templates:
   - templates/networkpolicy.yaml
 set:
+  operator:
+    name: Example Operator
+    street: Example Street 1
+    postalCode: "12345"
+    city: Example City
+    email: contact@example.org
   networkPolicy:
     enabled: true
     ingressController:

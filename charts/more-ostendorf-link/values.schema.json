@@ -109,6 +109,37 @@
         }
       }
     },
+    "operator": {
+      "type": "object",
+      "description": "The operator named in the imprint and the privacy page (the OPERATOR_* variables). name, street, postalCode, city and email are required, enforced by a template fail guard that never prints a value.",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "OPERATOR_NAME. Required." },
+        "street": { "type": "string", "description": "OPERATOR_STREET. Required." },
+        "postalCode": {
+          "type": "string",
+          "description": "OPERATOR_POSTAL_CODE. Required. Quote it, or use --set-string, so a leading zero survives."
+        },
+        "city": { "type": "string", "description": "OPERATOR_CITY. Required." },
+        "email": { "type": "string", "description": "OPERATOR_EMAIL. Required." },
+        "country": { "type": "string", "description": "OPERATOR_COUNTRY. Left out of the page when empty." },
+        "phone": {
+          "type": "string",
+          "description": "OPERATOR_PHONE, in international form for the wa.me link. Left out of the page when empty."
+        },
+        "representative": { "type": "string", "description": "OPERATOR_REPRESENTATIVE. Left out of the page when empty." },
+        "register": { "type": "string", "description": "OPERATOR_REGISTER. Left out of the page when empty." },
+        "vatId": { "type": "string", "description": "OPERATOR_VAT_ID. Left out of the page when empty." },
+        "contentResponsible": {
+          "type": "string",
+          "description": "OPERATOR_CONTENT_RESPONSIBLE. Left out of the page when empty."
+        },
+        "dataProtection": {
+          "type": "string",
+          "description": "OPERATOR_DATA_PROTECTION, a data protection contact that differs from email. Left out of the page when empty."
+        }
+      }
+    },
     "metrics": {
       "type": "object",
       "description": "Scraping of the admin port.",
