@@ -11,7 +11,8 @@ import (
 	"github.com/ostendorf-cloud/more.ostendorf.link/internal/vcf"
 )
 
-// vcfFilename is the name the browser offers for the download.
+// vcfFilename is the name the browser offers for the download. It carries the brand name of the
+// site, not an operator fact, and the file name stays an open question in the concept doc.
 const vcfFilename = "simon-ostendorf.vcf"
 
 // contactURL is the website the VCF carries, the development one, the default of the open

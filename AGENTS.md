@@ -35,7 +35,8 @@ dependency. A bare `go build ./cmd/website` fails on a fresh checkout.
 
 No operator fact is written in the repository: not the name, the address, the phone number, the
 email or the VAT ID. Not in source, tests, docs or the README either. Tests use fixture values
-such as `example.org`.
+such as `example.org`. The brand name of the site is no operator fact. It stays in the page
+title and the VCF file name.
 
 - govue's `operator.Load` reads the `OPERATOR_*` variables in `internal/config`. `site.go` writes
   the result into a meta tag of every page, `web/src/legal/operator.ts` reads it back. The legal
