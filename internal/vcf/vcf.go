@@ -19,13 +19,16 @@ const crlf = "\r\n"
 // ErrInvalid is wrapped by every error Encode returns for a bad contact.
 var ErrInvalid = errors.New("invalid contact")
 
-// Contact is what the file carries: a name, one phone number, one email address and
-// one website. Nothing else goes into the file.
+// Contact is what the file carries: a name, an optional phone number, one email address
+// and one website. Nothing else goes into the file.
 type Contact struct {
+	// Given is optional: a name that is not a person's, such as a company, goes into
+	// Family alone.
 	Given  string
 	Family string
-	Phone  string
-	Email  string
+	// Phone is optional. An empty one leaves the TEL line out of the file.
+	Phone string
+	Email string
 	// URL is an absolute http or https address. RFC 2426 types it as a URI, so it is
 	// written as given and never escaped.
 	URL string
@@ -41,12 +44,16 @@ func Encode(c Contact) ([]byte, error) {
 		"BEGIN:VCARD",
 		"VERSION:3.0",
 		"N:" + escapeText(c.Family) + ";" + escapeText(c.Given) + ";;;",
-		"FN:" + escapeText(c.Given+" "+c.Family),
-		"TEL:" + escapeText(c.Phone),
-		"EMAIL;TYPE=INTERNET:" + escapeText(c.Email),
-		"URL:" + c.URL,
-		"END:VCARD",
+		"FN:" + escapeText(strings.TrimSpace(c.Given+" "+c.Family)),
 	}
+	if strings.TrimSpace(c.Phone) != "" {
+		lines = append(lines, "TEL:"+escapeText(c.Phone))
+	}
+	lines = append(lines,
+		"EMAIL;TYPE=INTERNET:"+escapeText(c.Email),
+		"URL:"+c.URL,
+		"END:VCARD",
+	)
 	var b strings.Builder
 	for _, line := range lines {
 		b.WriteString(fold(line))
@@ -65,9 +72,14 @@ func (c Contact) validate() error {
 			problems = append(problems, fmt.Errorf("%w: %s is not valid UTF-8", ErrInvalid, name))
 		}
 	}
-	require("given name", c.Given)
+	optional := func(name, value string) {
+		if !utf8.ValidString(value) {
+			problems = append(problems, fmt.Errorf("%w: %s is not valid UTF-8", ErrInvalid, name))
+		}
+	}
 	require("family name", c.Family)
-	require("phone", c.Phone)
+	optional("given name", c.Given)
+	optional("phone", c.Phone)
 	require("email", c.Email)
 	require("url", c.URL)
 	if strings.ContainsFunc(c.URL, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {

@@ -3,6 +3,9 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"strings"
+
+	"github.com/ostendorf-cloud/govue/operator"
 
 	"github.com/ostendorf-cloud/more.ostendorf.link/internal/server"
 	"github.com/ostendorf-cloud/more.ostendorf.link/internal/vcf"
@@ -11,20 +14,38 @@ import (
 // vcfFilename is the name the browser offers for the download.
 const vcfFilename = "simon-ostendorf.vcf"
 
-// contact is what the VCF file carries. The email address and the website are the
-// development ones, the default of the open question in docs/concepts/link-page.md.
-// web/src/data/links.ts lists the same phone number, and contact_test.go compares them.
-var contact = vcf.Contact{
-	Given:  "Simon",
-	Family: "Ostendorf",
-	Phone:  "+49 1573 0971784",
-	Email:  "simon@ostendorf.dev",
-	URL:    "https://ostendorf.dev",
+// contactURL is the website the VCF carries, the development one, the default of the open
+// question in docs/concepts/link-page.md. It is the site's own link, no operator fact.
+const contactURL = "https://ostendorf.dev"
+
+// contactOf is what the VCF file carries: the name, the phone number and the email address of
+// the operator, read from the deployment. An operator without a phone number gets a card
+// without a TEL line.
+func contactOf(op operator.Operator) vcf.Contact {
+	given, family := splitName(op.Name)
+	return vcf.Contact{
+		Given:  given,
+		Family: family,
+		Phone:  op.Phone,
+		Email:  op.Email,
+		URL:    contactURL,
+	}
 }
 
-// vcfHandler encodes contact once and serves the result.
-func vcfHandler() (http.Handler, error) {
-	body, err := vcf.Encode(contact)
+// splitName splits a name at its last space into the given and the family name. A name
+// without a space, such as a company, is a family name alone.
+func splitName(name string) (given, family string) {
+	name = strings.TrimSpace(name)
+	i := strings.LastIndex(name, " ")
+	if i < 0 {
+		return "", name
+	}
+	return strings.TrimSpace(name[:i]), strings.TrimSpace(name[i+1:])
+}
+
+// vcfHandler encodes the contact of op once and serves the result.
+func vcfHandler(op operator.Operator) (http.Handler, error) {
+	body, err := vcf.Encode(contactOf(op))
 	if err != nil {
 		return nil, fmt.Errorf("encode contact: %w", err)
 	}

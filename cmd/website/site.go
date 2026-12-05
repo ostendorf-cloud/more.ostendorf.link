@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"path"
 
 	"github.com/ostendorf-cloud/govue/analytics"
 	"github.com/ostendorf-cloud/govue/clientip"
@@ -13,6 +15,7 @@ import (
 	"github.com/ostendorf-cloud/govue/frontend"
 	"github.com/ostendorf-cloud/govue/language"
 	"github.com/ostendorf-cloud/govue/middleware"
+	"github.com/ostendorf-cloud/govue/operator"
 	"github.com/ostendorf-cloud/govue/ratelimit"
 
 	"github.com/ostendorf-cloud/more.ostendorf.link/internal/config"
@@ -72,6 +75,34 @@ func themeColorRoutes() map[string]favicon.ThemeColors {
 	return routes
 }
 
+// operatorPlaceholder is the content of the operator meta tag in web/index.html. The build
+// carries it in every page, and injectOperator writes the operator in its place. The name of
+// the tag is OPERATOR_META in web/src/legal/operator.ts.
+const operatorPlaceholder = "__MORE_OSTENDORF_LINK_OPERATOR__"
+
+// injectOperator returns build with op written into every HTML file, the prerendered pages
+// and the template alike. govue's Inject refuses a file without the placeholder, so a build
+// whose template lost the tag stops the start instead of serving an imprint with no operator.
+func injectOperator(op operator.Operator, build fs.FS) (fs.FS, error) {
+	var pages []string
+	err := fs.WalkDir(build, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && path.Ext(name) == ".html" {
+			pages = append(pages, name)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("operator: list pages: %w", err)
+	}
+	if len(pages) == 0 {
+		return nil, errors.New("operator: the build holds no HTML page")
+	}
+	return op.Inject(build, operatorPlaceholder, pages...)
+}
+
 // newServer builds govue's frontend server from the build and cfg, and the public handler
 // that adds the VCF download in front of it. It counts page views when Umami is configured.
 func newServer(cfg config.Config, build fs.FS, logger *slog.Logger, umamiHTTP *http.Client) (*frontend.Server, http.Handler, error) {
@@ -108,8 +139,16 @@ func newServer(cfg config.Config, build fs.FS, logger *slog.Logger, umamiHTTP *h
 		logger.Warn("page view counting is on but TRUSTED_PROXIES is empty: behind a proxy no view is counted")
 	}
 
+	// The operator reaches every page through the meta tag the template carries. Nothing of
+	// it lives in the build, so one image serves any operator.
+	served, err := injectOperator(cfg.Operator, build)
+	if err != nil {
+		_ = views.Close(context.Background())
+		return nil, nil, err
+	}
+
 	s, err := frontend.New(frontend.Config{
-		Build:          build,
+		Build:          served,
 		Language:       language.Config{Languages: languages, Default: languages[0]},
 		ThemeColor:     themeColorLight,
 		ThemeColorDark: themeColorDark,
@@ -128,7 +167,7 @@ func newServer(cfg config.Config, build fs.FS, logger *slog.Logger, umamiHTTP *h
 		return nil, nil, err
 	}
 
-	download, err := vcfHandler()
+	download, err := vcfHandler(cfg.Operator)
 	if err != nil {
 		_ = s.Close(context.Background())
 		return nil, nil, err

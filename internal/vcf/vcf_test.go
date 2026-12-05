@@ -11,11 +11,11 @@ import (
 
 func contact() vcf.Contact {
 	return vcf.Contact{
-		Given:  "Simon",
-		Family: "Ostendorf",
-		Phone:  "+49 1573 0971784",
-		Email:  "simon@ostendorf.dev",
-		URL:    "https://ostendorf.dev",
+		Given:  "Erika",
+		Family: "Example",
+		Phone:  "+00 000 0000000",
+		Email:  "contact@example.org",
+		URL:    "https://example.org",
 	}
 }
 
@@ -33,14 +33,42 @@ func TestEncode_Card(t *testing.T) {
 
 	want := "BEGIN:VCARD\r\n" +
 		"VERSION:3.0\r\n" +
-		"N:Ostendorf;Simon;;;\r\n" +
-		"FN:Simon Ostendorf\r\n" +
-		"TEL:+49 1573 0971784\r\n" +
-		"EMAIL;TYPE=INTERNET:simon@ostendorf.dev\r\n" +
-		"URL:https://ostendorf.dev\r\n" +
+		"N:Example;Erika;;;\r\n" +
+		"FN:Erika Example\r\n" +
+		"TEL:+00 000 0000000\r\n" +
+		"EMAIL;TYPE=INTERNET:contact@example.org\r\n" +
+		"URL:https://example.org\r\n" +
 		"END:VCARD\r\n"
 	if got := encode(t, contact()); got != want {
 		t.Errorf("Encode() = %q, want %q", got, want)
+	}
+}
+
+func TestEncode_WithoutPhone(t *testing.T) {
+	t.Parallel()
+
+	c := contact()
+	c.Phone = ""
+	got := encode(t, c)
+	if strings.Contains(got, "TEL") {
+		t.Errorf("Encode() = %q, want no TEL line without a phone", got)
+	}
+	if !strings.Contains(got, "EMAIL;TYPE=INTERNET:contact@example.org\r\n") {
+		t.Errorf("Encode() = %q, want the email line", got)
+	}
+}
+
+func TestEncode_FamilyNameOnly(t *testing.T) {
+	t.Parallel()
+
+	c := contact()
+	c.Given = ""
+	c.Family = "Example Company"
+	got := encode(t, c)
+	for _, want := range []string{"N:Example Company;;;;\r\n", "FN:Example Company\r\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("Encode() = %q, want it to contain %q", got, want)
+		}
 	}
 }
 
@@ -67,13 +95,13 @@ func TestEncode_Escaping(t *testing.T) {
 		mutate func(*vcf.Contact)
 		want   string
 	}{
-		{"comma in the given name", func(c *vcf.Contact) { c.Given = "Simon, Dr." }, "FN:Simon\\, Dr. Ostendorf\r\n"},
-		{"semicolon in the family name", func(c *vcf.Contact) { c.Family = "Ost;endorf" }, "N:Ost\\;endorf;Simon;;;\r\n"},
-		{"backslash in the phone", func(c *vcf.Contact) { c.Phone = `+49\1` }, "TEL:+49\\\\1\r\n"},
-		{"line feed in the email", func(c *vcf.Contact) { c.Email = "a\nb@ostendorf.dev" }, "EMAIL;TYPE=INTERNET:a\\nb@ostendorf.dev\r\n"},
-		{"CRLF in the email", func(c *vcf.Contact) { c.Email = "a\r\nb@ostendorf.dev" }, "EMAIL;TYPE=INTERNET:a\\nb@ostendorf.dev\r\n"},
-		{"carriage return in the email", func(c *vcf.Contact) { c.Email = "a\rb@ostendorf.dev" }, "EMAIL;TYPE=INTERNET:a\\nb@ostendorf.dev\r\n"},
-		{"comma in the url stays as written", func(c *vcf.Contact) { c.URL = "https://ostendorf.dev/a,b;c" }, "URL:https://ostendorf.dev/a,b;c\r\n"},
+		{"comma in the given name", func(c *vcf.Contact) { c.Given = "Erika, Dr." }, "FN:Erika\\, Dr. Example\r\n"},
+		{"semicolon in the family name", func(c *vcf.Contact) { c.Family = "Exa;mple" }, "N:Exa\\;mple;Erika;;;\r\n"},
+		{"backslash in the phone", func(c *vcf.Contact) { c.Phone = `+00\1` }, "TEL:+00\\\\1\r\n"},
+		{"line feed in the email", func(c *vcf.Contact) { c.Email = "a\nb@example.org" }, "EMAIL;TYPE=INTERNET:a\\nb@example.org\r\n"},
+		{"CRLF in the email", func(c *vcf.Contact) { c.Email = "a\r\nb@example.org" }, "EMAIL;TYPE=INTERNET:a\\nb@example.org\r\n"},
+		{"carriage return in the email", func(c *vcf.Contact) { c.Email = "a\rb@example.org" }, "EMAIL;TYPE=INTERNET:a\\nb@example.org\r\n"},
+		{"comma in the url stays as written", func(c *vcf.Contact) { c.URL = "https://example.org/a,b;c" }, "URL:https://example.org/a,b;c\r\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -95,8 +123,8 @@ func TestEncode_Folding(t *testing.T) {
 		name   string
 		mutate func(*vcf.Contact)
 	}{
-		{"long ascii url", func(c *vcf.Contact) { c.URL = "https://ostendorf.dev/" + long }},
-		{"long ascii email", func(c *vcf.Contact) { c.Email = long + "@ostendorf.dev" }},
+		{"long ascii url", func(c *vcf.Contact) { c.URL = "https://example.org/" + long }},
+		{"long ascii email", func(c *vcf.Contact) { c.Email = long + "@example.org" }},
 		{"long two octet names", func(c *vcf.Contact) { c.Family = strings.Repeat("ü", 120) }},
 		{"long three octet names", func(c *vcf.Contact) { c.Given = strings.Repeat("€", 90) }},
 		{"long four octet names", func(c *vcf.Contact) { c.Given = strings.Repeat("😀", 70) }},
@@ -162,15 +190,15 @@ func TestEncode_Invalid(t *testing.T) {
 		name   string
 		mutate func(*vcf.Contact)
 	}{
-		{"empty given name", func(c *vcf.Contact) { c.Given = "" }},
+		{"empty family name", func(c *vcf.Contact) { c.Family = "" }},
 		{"blank family name", func(c *vcf.Contact) { c.Family = "  " }},
-		{"empty phone", func(c *vcf.Contact) { c.Phone = "" }},
 		{"empty email", func(c *vcf.Contact) { c.Email = "" }},
 		{"empty url", func(c *vcf.Contact) { c.URL = "" }},
-		{"url without a scheme", func(c *vcf.Contact) { c.URL = "ostendorf.dev" }},
-		{"url with a line feed", func(c *vcf.Contact) { c.URL = "https://ostendorf.dev/\nEND:VCARD" }},
-		{"url with a space", func(c *vcf.Contact) { c.URL = "https://ostendorf.dev/a b" }},
-		{"name that is not UTF-8", func(c *vcf.Contact) { c.Given = "Sim\xffon" }},
+		{"url without a scheme", func(c *vcf.Contact) { c.URL = "example.org" }},
+		{"url with a line feed", func(c *vcf.Contact) { c.URL = "https://example.org/\nEND:VCARD" }},
+		{"url with a space", func(c *vcf.Contact) { c.URL = "https://example.org/a b" }},
+		{"name that is not UTF-8", func(c *vcf.Contact) { c.Given = "Er\xffika" }},
+		{"phone that is not UTF-8", func(c *vcf.Contact) { c.Phone = "+00\xff" }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

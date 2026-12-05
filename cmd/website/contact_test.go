@@ -1,12 +1,17 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/ostendorf-cloud/govue/favicon"
+	"github.com/ostendorf-cloud/govue/operator"
+
+	"github.com/ostendorf-cloud/more.ostendorf.link/internal/vcf"
 )
 
 // readWeb reads a file of the web package, relative to the repository root.
@@ -19,19 +24,88 @@ func readWeb(t *testing.T, path string) string {
 	return string(b)
 }
 
-func TestContactPhoneMatchesThePage(t *testing.T) {
-	links := readWeb(t, "src/data/links.ts")
-	if !strings.Contains(links, "'"+contact.Phone+"'") {
-		t.Errorf("web/src/data/links.ts does not list the VCF phone number %q", contact.Phone)
+func TestContactOf(t *testing.T) {
+	tests := []struct {
+		name string
+		op   operator.Operator
+		want vcf.Contact
+	}{
+		{
+			name: "all fields",
+			op:   operator.Operator{Name: "Erika Example", Phone: "+00 000 0000000", Email: "contact@example.org"},
+			want: vcf.Contact{Given: "Erika", Family: "Example", Phone: "+00 000 0000000", Email: "contact@example.org", URL: contactURL},
+		},
+		{
+			name: "no phone",
+			op:   operator.Operator{Name: "Erika Example", Email: "contact@example.org"},
+			want: vcf.Contact{Given: "Erika", Family: "Example", Email: "contact@example.org", URL: contactURL},
+		},
+		{
+			name: "one word name",
+			op:   operator.Operator{Name: "Example", Email: "contact@example.org"},
+			want: vcf.Contact{Family: "Example", Email: "contact@example.org", URL: contactURL},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := contactOf(tt.op); got != tt.want {
+				t.Errorf("contactOf() = %+v, want %+v", got, tt.want)
+			}
+		})
 	}
 }
 
-func TestContactDefaultsAreListedOnThePage(t *testing.T) {
-	links := readWeb(t, "src/data/links.ts")
-	for _, want := range []string{contact.Email, contact.URL} {
-		if !strings.Contains(links, want) && !strings.Contains(links, strings.TrimPrefix(want, "https://")) {
-			t.Errorf("web/src/data/links.ts does not list %q", want)
+func TestSplitName(t *testing.T) {
+	tests := []struct {
+		name, in, wantGiven, wantFamily string
+	}{
+		{"two words", "Erika Example", "Erika", "Example"},
+		{"three words", "Erika Maria Example", "Erika Maria", "Example"},
+		{"one word", "Example", "", "Example"},
+		{"surrounding space", "  Erika Example ", "Erika", "Example"},
+		{"empty", "", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			given, family := splitName(tt.in)
+			if given != tt.wantGiven || family != tt.wantFamily {
+				t.Errorf("splitName(%q) = %q, %q, want %q, %q", tt.in, given, family, tt.wantGiven, tt.wantFamily)
+			}
+		})
+	}
+}
+
+func TestVCFHandlerCarriesTheOperator(t *testing.T) {
+	op := operator.Operator{Name: "Erika Example", Phone: "+00 000 0000000", Email: "contact@example.org"}
+	h, err := vcfHandler(op)
+	if err != nil {
+		t.Fatalf("vcfHandler: %v", err)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/contact.vcf", nil))
+	body := rec.Body.String()
+	for _, want := range []string{"FN:Erika Example", "TEL", "+00 000 0000000", "contact@example.org"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("card lacks %q: %q", want, body)
 		}
+	}
+}
+
+func TestVCFHandlerWithoutAPhone(t *testing.T) {
+	h, err := vcfHandler(operator.Operator{Name: "Erika Example", Email: "contact@example.org"})
+	if err != nil {
+		t.Fatalf("vcfHandler: %v", err)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/contact.vcf", nil))
+	if body := rec.Body.String(); strings.Contains(body, "TEL") {
+		t.Errorf("card has a TEL line without a phone number: %q", body)
+	}
+}
+
+func TestVCFHandlerRefusesAnOperatorWithoutAName(t *testing.T) {
+	if _, err := vcfHandler(operator.Operator{Email: "contact@example.org"}); err == nil {
+		t.Error("vcfHandler accepted an operator without a name")
 	}
 }
 

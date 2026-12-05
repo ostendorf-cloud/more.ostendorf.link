@@ -33,8 +33,8 @@ func (fakeFrontend) Close(context.Context) error { return nil }
 func card(t *testing.T) []byte {
 	t.Helper()
 	body, err := vcf.Encode(vcf.Contact{
-		Given: "Simon", Family: "Ostendorf", Phone: "+49 1573 0971784",
-		Email: "simon@ostendorf.dev", URL: "https://ostendorf.dev",
+		Given: "Erika", Family: "Example", Phone: "+00 000 0000000",
+		Email: "contact@example.org", URL: "https://example.org",
 	})
 	if err != nil {
 		t.Fatalf("Encode() error = %v", err)
@@ -44,7 +44,7 @@ func card(t *testing.T) []byte {
 
 func handler(t *testing.T) http.Handler {
 	t.Helper()
-	vcfHandler, err := server.VCFHandler(card(t), "simon-ostendorf.vcf")
+	vcfHandler, err := server.VCFHandler(card(t), "contact-card.vcf")
 	if err != nil {
 		t.Fatalf("VCFHandler() error = %v", err)
 	}
@@ -76,7 +76,7 @@ func TestHandler_Download(t *testing.T) {
 	}
 	want := map[string]string{
 		"Content-Type":           "text/vcard; charset=utf-8",
-		"Content-Disposition":    `attachment; filename="simon-ostendorf.vcf"`,
+		"Content-Disposition":    `attachment; filename="contact-card.vcf"`,
 		"X-Content-Type-Options": "nosniff",
 	}
 	for name, value := range want {
@@ -166,8 +166,8 @@ func TestVCFHandler_Invalid(t *testing.T) {
 		body     []byte
 		filename string
 	}{
-		{"empty body", nil, "simon-ostendorf.vcf"},
-		{"no extension", []byte("x"), "simon-ostendorf"},
+		{"empty body", nil, "contact-card.vcf"},
+		{"no extension", []byte("x"), "contact-card"},
 		{"only the extension", []byte("x"), ".vcf"},
 		{"quote in the name", []byte("x"), `a"b.vcf`},
 		{"line feed in the name", []byte("x"), "a\nb.vcf"},
