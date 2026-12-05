@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { GovuePage, useLanguage } from '@ostendorf-cloud/govue'
 
 import type { GroupId } from '@/data/links'
+import { readOperator } from '@/legal/operator'
 import { groupOf, labelOf } from '@/lib/links'
 
 import AppLayout from './AppLayout.vue'
@@ -24,7 +25,10 @@ const props = defineProps<{
 }>()
 
 const { t } = useLanguage()
-const links = computed(() => groupOf(props.group).links)
+// The operator's links need the deployment's operator. The prerender has none, so those rows
+// appear once the bundle runs.
+const operator = readOperator()
+const links = computed(() => groupOf(props.group, operator).links)
 const rootClass = computed(() => (props.profile === 'vtech' ? 'vt-root' : 'dv-root'))
 </script>
 

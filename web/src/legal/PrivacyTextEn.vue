@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { OPERATOR, STORAGE } from './operator'
+import OperatorAddress from './OperatorAddress.vue'
+import OperatorContact from './OperatorContact.vue'
+import { readOperator, STORAGE } from './operator'
+
+// The controller comes from the deployment, see operator.ts.
+const operator = readOperator()
 </script>
 
 <template>
@@ -138,21 +143,17 @@ import { OPERATOR, STORAGE } from './operator'
           Information about the controller
         </h3>
         <p>The controller responsible for data processing on this website is:</p>
-        <p>
-          {{ OPERATOR.name }}<br />
-          {{ OPERATOR.street }}<br />
-          {{ OPERATOR.postalCode }} {{ OPERATOR.city }}, {{ OPERATOR.country }}
+        <p v-if="!operator" role="status">
+          The details of the controller are inserted when the page loads and are not available right
+          now. Please reload the page with JavaScript enabled.
         </p>
-        <p>
-          Phone:
-          <a class="text-accent-text hover:underline" :href="OPERATOR.phoneHref">{{
-            OPERATOR.phone
-          }}</a><br />
-          Email:
-          <a class="text-accent-text hover:underline" :href="`mailto:${OPERATOR.email}`">{{
-            OPERATOR.email
-          }}</a>
-        </p>
+        <template v-else>
+          <OperatorAddress :operator="operator" />
+          <OperatorContact :operator="operator" phone-label="Phone:" email-label="Email:" />
+          <p v-if="operator.dataProtection">
+            Contact for data protection questions: {{ operator.dataProtection }}
+          </p>
+        </template>
         <p>
           The controller is the natural or legal person who alone, or jointly with others,
           determines the purposes and means of the processing of personal data (such as names, email

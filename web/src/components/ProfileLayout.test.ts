@@ -4,11 +4,16 @@ import { resolve } from 'node:path'
 import { render } from '@testing-library/vue'
 import { createGovueI18n } from '@ostendorf-cloud/govue'
 import type { Component } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import DevPage from '@/pages/DevPage.vue'
 import VtechPage from '@/pages/VtechPage.vue'
 import { siteMessages } from '@/lib/texts'
+import { clearOperatorMeta, FIXTURE_OPERATOR, setOperatorMeta } from '@/test/operatorFixture'
+
+// The links of the operator need the operator, so the layout is tested with the fixture.
+beforeEach(() => setOperatorMeta(FIXTURE_OPERATOR))
+afterEach(clearOperatorMeta)
 
 const pages = [
   { name: 'vtech', page: VtechPage, file: 'src/pages/VtechPage.vue', links: 6 },

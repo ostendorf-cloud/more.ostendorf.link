@@ -1,11 +1,22 @@
 import { render } from '@testing-library/vue'
 import { createGovueI18n } from '@ostendorf-cloud/govue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { siteMessages } from '@/lib/texts'
 import LegalPage from '@/pages/LegalPage.vue'
+import {
+  clearOperatorMeta,
+  FIXTURE_OPERATOR as OPERATOR,
+  MINIMAL_OPERATOR,
+  setOperatorMeta,
+} from '@/test/operatorFixture'
 
-import { OPERATOR, STORAGE } from './operator'
+import { STORAGE } from './operator'
+
+// The operator comes from the deployment. Every test sets the fixture operator, and the ones
+// about a missing value change it.
+beforeEach(() => setOperatorMeta(OPERATOR))
+afterEach(clearOperatorMeta)
 
 // The texts follow the ostendorf.tech texts, adapted to what this site does. These tests pin
 // the structure and the facts the adaptation rests on, so a later edit cannot drop a section
@@ -49,12 +60,85 @@ describe('the imprint', () => {
       OPERATOR.name,
       OPERATOR.street,
       `${OPERATOR.postalCode} ${OPERATOR.city}`,
+      OPERATOR.country,
       OPERATOR.phone,
       OPERATOR.email,
       OPERATOR.vatId,
+      OPERATOR.representative,
+      OPERATOR.register,
+      OPERATOR.contentResponsible,
     ]) {
       expect(text).toContain(fact)
     }
+  })
+
+  it.each(locales)('links the phone number and the email address in %s', (locale) => {
+    const { container } = render(LegalPage, {
+      props: { page: 'imprint' },
+      global: {
+        plugins: [
+          createGovueI18n({
+            locale,
+            formality: 'formal',
+            storage: { kind: 'cookie' },
+            messages: siteMessages,
+          }),
+        ],
+      },
+    })
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toContain('tel:+000000000000')
+    expect(hrefs).toContain('mailto:contact@example.org')
+  })
+
+  it.each(locales)('leaves out the lines of an optional value that is not set in %s', (locale) => {
+    setOperatorMeta(MINIMAL_OPERATOR)
+    const text = textOf('imprint', locale)
+    for (const fact of [
+      OPERATOR.country,
+      OPERATOR.phone,
+      OPERATOR.representative,
+      OPERATOR.register,
+      OPERATOR.vatId,
+    ]) {
+      expect(text).not.toContain(fact)
+    }
+    expect(text).not.toMatch(/Umsatzsteuer-ID|VAT ID|Telefon:|Phone:/)
+    expect(text).toContain(MINIMAL_OPERATOR.name)
+    expect(text).toContain(MINIMAL_OPERATOR.email)
+  })
+
+  it.each(locales)('names the operator as editorially responsible by default in %s', (locale) => {
+    setOperatorMeta(MINIMAL_OPERATOR)
+    const text = textOf('imprint', locale)
+    expect(text.split(MINIMAL_OPERATOR.street).length - 1).toBe(2)
+  })
+
+  it.each(locales)('names nobody when the page has no operator in %s', (locale) => {
+    clearOperatorMeta()
+    const text = textOf('imprint', locale)
+    expect(text).not.toContain(OPERATOR.name)
+    expect(text).not.toContain(OPERATOR.email)
+    expect(text).toMatch(/JavaScript/)
+  })
+
+  it.each(locales)('prints a value with markup as text in %s', (locale) => {
+    setOperatorMeta({ ...MINIMAL_OPERATOR, name: '<b>Bold</b> & Co' })
+    const { container } = render(LegalPage, {
+      props: { page: 'imprint' },
+      global: {
+        plugins: [
+          createGovueI18n({
+            locale,
+            formality: 'formal',
+            storage: { kind: 'cookie' },
+            messages: siteMessages,
+          }),
+        ],
+      },
+    })
+    expect(container.textContent).toContain('<b>Bold</b> & Co')
+    expect(container.querySelector('main b')).toBeNull()
   })
 
   it.each(locales)('has no dispute resolution section in %s', (locale) => {
@@ -133,11 +217,27 @@ describe('the privacy policy', () => {
       OPERATOR.name,
       OPERATOR.email,
       OPERATOR.street,
+      OPERATOR.dataProtection,
       STORAGE.languageCookie,
       STORAGE.themeKey,
     ]) {
       expect(text).toContain(fact)
     }
+  })
+
+  it.each(locales)('names no controller when the page has no operator in %s', (locale) => {
+    clearOperatorMeta()
+    const text = textOf('privacy', locale)
+    expect(text).not.toContain(OPERATOR.name)
+    expect(text).not.toContain(OPERATOR.email)
+    expect(text).toMatch(/JavaScript/)
+  })
+
+  it.each(locales)('leaves out the data protection line when it is not set in %s', (locale) => {
+    setOperatorMeta(MINIMAL_OPERATOR)
+    const text = textOf('privacy', locale)
+    expect(text).not.toContain(OPERATOR.dataProtection)
+    expect(text).toContain(MINIMAL_OPERATOR.email)
   })
 
   // Each pin is a whole clause, so a changed figure or a flipped negation fails it. A bare
