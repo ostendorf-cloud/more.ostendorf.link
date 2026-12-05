@@ -16,6 +16,7 @@ import (
 	"github.com/ostendorf-cloud/govue/clientip"
 	"github.com/ostendorf-cloud/govue/envconf"
 	"github.com/ostendorf-cloud/govue/logging"
+	"github.com/ostendorf-cloud/govue/operator"
 )
 
 // Defaults applied to a variable left unset.
@@ -54,6 +55,12 @@ type Config struct {
 	// (UMAMI_URL, UMAMI_WEBSITE_ID, UMAMI_TIMEOUT, UMAMI_QUEUE_SIZE). The zero value
 	// counts nothing.
 	Umami analytics.Config
+
+	// Operator is the person the imprint and the privacy page name, read by govue's
+	// operator.Load (the OPERATOR_* variables). It has no default: a start without the
+	// required values is refused, and so is a placeholder. Its print and its log value are
+	// a fixed text, so it never leaks into a log through Config.
+	Operator operator.Operator
 }
 
 // Load reads every setting through getenv and validates the result. A nil getenv reads
@@ -96,6 +103,11 @@ func Load(getenv func(string) string) (Config, error) {
 	umami, err := analytics.LoadConfig(getenv)
 	fail(err)
 	cfg.Umami = umami
+
+	// The error names each variable and the rule, never a value, so no wrap here.
+	op, err := operator.Load(getenv)
+	fail(err)
+	cfg.Operator = op
 
 	if err := errors.Join(append(problems, loader.Err())...); err != nil {
 		return Config{}, err

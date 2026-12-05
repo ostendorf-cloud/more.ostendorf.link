@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,16 +13,39 @@ import (
 	"github.com/ostendorf-cloud/more.ostendorf.link/internal/embedfs"
 )
 
+// fixtureEnv is the environment of a test deployment: a made up operator on a reserved domain,
+// every optional value set. No test names a real operator. A value of extra overrides it.
+func fixtureEnv(extra map[string]string) func(string) string {
+	values := map[string]string{
+		"ALLOW_PLAIN_HTTP":             "true",
+		"OPERATOR_NAME":                "Erika Example",
+		"OPERATOR_STREET":              "Example Street 1",
+		"OPERATOR_POSTAL_CODE":         "00000",
+		"OPERATOR_CITY":                "Exampletown",
+		"OPERATOR_EMAIL":               "contact@example.org",
+		"OPERATOR_COUNTRY":             "Exampleland",
+		"OPERATOR_PHONE":               "+00 000 0000000",
+		"OPERATOR_REPRESENTATIVE":      "Max Example",
+		"OPERATOR_REGISTER":            "Example register 000000",
+		"OPERATOR_VAT_ID":              "XX000000000",
+		"OPERATOR_CONTENT_RESPONSIBLE": "Erika Example, Example Street 1",
+		"OPERATOR_DATA_PROTECTION":     "privacy@example.org",
+	}
+	maps.Copy(values, extra)
+	return func(k string) string { return values[k] }
+}
+
 // newTestHandler builds the public handler on the real frontend build in dist. It needs
 // "task web:build" and "task prerender" first, which "task test:go" declares.
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
-	cfg, err := config.Load(func(k string) string {
-		if k == "ALLOW_PLAIN_HTTP" {
-			return "true"
-		}
-		return ""
-	})
+	return newTestHandlerFor(t, fixtureEnv(nil))
+}
+
+// newTestHandlerFor is newTestHandler on the environment getenv.
+func newTestHandlerFor(t *testing.T, getenv func(string) string) http.Handler {
+	t.Helper()
+	cfg, err := config.Load(getenv)
 	if err != nil {
 		t.Fatalf("config: %v", err)
 	}
@@ -58,8 +82,10 @@ func TestPagesOfTheRealBuild(t *testing.T) {
 		{"/en/vtech", "Event technology"},
 		{"/de/dev", "DevOps"},
 		{"/en/dev", "DevOps"},
-		{"/de/imprint", "DE362164357"},
-		{"/en/imprint", "DE362164357"},
+		// The prerendered text has no operator, see TestOperatorIsInjectedInEveryPage. The
+		// served imprint says so until the bundle fills it in.
+		{"/de/imprint", "Die Angaben zum Betreiber"},
+		{"/en/imprint", "details of the operator"},
 		{"/de/privacy", "Hinweis zur verantwortlichen Stelle"},
 		{"/en/privacy", "Information about the controller"},
 	} {
@@ -106,7 +132,9 @@ func TestProfileSwitchOfTheRealBuild(t *testing.T) {
 
 // TestLinkListsOfTheRealBuild checks the links of both profile pages in both languages: the
 // hrefs appear in the specified order, and the development page names neither Facebook nor
-// the event technology site.
+// the event technology site. The prerendered pages hold no operator, so the phone, the
+// WhatsApp link and the development email address are not among them. The bundle adds those
+// rows in the browser, see web/src/data/links.test.ts.
 func TestLinkListsOfTheRealBuild(t *testing.T) {
 	h := newTestHandler(t)
 	lists := map[string]struct {
@@ -115,23 +143,20 @@ func TestLinkListsOfTheRealBuild(t *testing.T) {
 	}{
 		"vtech": {
 			hrefs: []string{
-				`href="tel:+4915730971784"`,
-				`href="https://wa.me/4915730971784"`,
 				`href="https://instagram.com/simonostendorf.vtech"`,
 				`href="https://ostendorf.tech"`,
 				`href="mailto:simon@ostendorf.tech"`,
 				`href="https://facebook.com/simonostendorf.vtech/"`,
 			},
-			banned: []string{"vt-channel"},
+			banned: []string{"vt-channel", `href="tel:`, "wa.me"},
 		},
 		"dev": {
 			hrefs: []string{
 				`href="https://ostendorf.dev"`,
-				`href="mailto:simon@ostendorf.dev"`,
 				`href="https://linkedin.com/in/simonostendorf"`,
 				`href="https://github.com/simonostendorf"`,
 			},
-			banned: []string{"facebook", "ostendorf.tech", "vt-channel"},
+			banned: []string{"facebook", "ostendorf.tech", "vt-channel", `href="mailto:`},
 		},
 	}
 	for _, lang := range []string{"de", "en"} {

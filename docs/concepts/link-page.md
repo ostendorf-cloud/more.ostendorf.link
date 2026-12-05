@@ -108,6 +108,14 @@
   every pair to its stylesheet. The tags apply to a full page load, a client side navigation
   keeps the tags of the page that was loaded.
 - The page counts views with the shared Umami integration. The chart copies the siblings.
+- The operator facts are not in the repository. govue's `operator` package reads the
+  `OPERATOR_*` variables, five required and seven optional, and the server refuses to start
+  without the required ones. The deployment sets them through the chart's `operator` values.
+  The imprint, the privacy page, the contact links and the VCF share that one operator.
+- The pages show the operator after JavaScript has read the meta tag. The prerender has no
+  `document`, so the prerendered imprint and privacy page carry no operator data, and a
+  visitor without JavaScript sees the fallback line. This is a risk for the imprint and is
+  tracked in a follow-up issue.
 - The chart carries a default deny NetworkPolicy and runs as user 65532.
 
 ## Alternatives
@@ -119,11 +127,12 @@
 
 ## Open questions
 
-- Which email and website does the VCF carry?
-  Proposal: `simon@ostendorf.dev` and `https://ostendorf.dev`. Owner decides.
+- Which website does the VCF carry? Proposal: `https://ostendorf.dev`. Owner decides. The email
+  and the phone number are the operator's, from `OPERATOR_EMAIL` and `OPERATOR_PHONE`.
 - Is the page bilingual, or English only like ostendorf.dev? The build assumes German and English.
 - Which license applies? The siblings are proprietary. The baseline default is Apache-2.0. Owner decides.
-- Which email do the legal pages name as the contact? The build assumes `simon@ostendorf.dev`.
+- Which email do the legal pages name as the contact? The deployment decides through
+  `OPERATOR_EMAIL`, and `OPERATOR_DATA_PROTECTION` names a separate data protection contact.
 - The owner reviews the legal texts. They are not legal advice.
 - Does the cluster delete both logs after 30 days, and Umami data after 14 months with backups
   kept for 15 more days? The texts say so, nothing in this repository enforces it.
@@ -136,7 +145,7 @@
 - The dev tagline is "DevOps & Cloud Engineer", taken from the old page without the employer.
 - Which file name does the download use? Proposal: `simon-ostendorf.vcf` at `/contact.vcf`.
 - Which phone type does the VCF carry? The build writes none.
-- Which govue version applies? The build uses v0.12.0, the siblings use older ones.
+- Which govue version applies? The build uses v0.16.0, the first with the `operator` package.
 
 ## Related
 

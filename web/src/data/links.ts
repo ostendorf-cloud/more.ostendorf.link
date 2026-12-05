@@ -1,8 +1,10 @@
 /**
- * The links of the page, in display order. Every value is public data from the issue that
- * defined the page. The VCF file is built on the Go side from cmd/website/contact.go, and
- * cmd/website/contact_test.go compares its phone number with the one here.
+ * The links of the page, in display order. The phone number, the WhatsApp link and the
+ * development email address are the operator's, so they come from the deployment, see
+ * legal/operator.ts. A page without an operator, or an operator without a phone number,
+ * lists the other links. The VCF file is built on the Go side from the same operator.
  */
+import { phoneHref, whatsAppHref, type Operator } from '@/legal/operator'
 
 export type IconName =
   'instagram' | 'facebook' | 'whatsapp' | 'website' | 'email' | 'phone' | 'github' | 'linkedin'
@@ -28,87 +30,104 @@ export interface LinkGroup {
   links: readonly LinkEntry[]
 }
 
-export const PHONE_DISPLAY = '+49 1573 0971784'
+/** The links of the operator's phone number. None without one. */
+function phoneLinks(operator: Operator | undefined): LinkEntry[] {
+  if (operator?.phone === undefined) return []
+  return [
+    {
+      id: 'event-phone',
+      icon: 'phone',
+      kind: 'phone',
+      handle: operator.phone,
+      href: phoneHref(operator.phone),
+    },
+    {
+      id: 'event-whatsapp',
+      icon: 'whatsapp',
+      label: 'WhatsApp',
+      handle: operator.phone,
+      href: whatsAppHref(operator.phone),
+    },
+  ]
+}
 
-export const groups: readonly LinkGroup[] = [
-  {
-    id: 'event',
-    links: [
-      {
-        id: 'event-phone',
-        icon: 'phone',
-        kind: 'phone',
-        handle: PHONE_DISPLAY,
-        href: 'tel:+4915730971784',
-      },
-      {
-        id: 'event-whatsapp',
-        icon: 'whatsapp',
-        label: 'WhatsApp',
-        handle: PHONE_DISPLAY,
-        href: 'https://wa.me/4915730971784',
-      },
-      {
-        id: 'event-instagram',
-        icon: 'instagram',
-        label: 'Instagram',
-        handle: '@simonostendorf.vtech',
-        href: 'https://instagram.com/simonostendorf.vtech',
-      },
-      {
-        id: 'event-website',
-        icon: 'website',
-        kind: 'website',
-        handle: 'ostendorf.tech',
-        href: 'https://ostendorf.tech',
-      },
-      {
-        id: 'event-email',
-        icon: 'email',
-        kind: 'email',
-        handle: 'simon@ostendorf.tech',
-        href: 'mailto:simon@ostendorf.tech',
-      },
-      {
-        id: 'event-facebook',
-        icon: 'facebook',
-        label: 'Facebook',
-        handle: 'simonostendorf.vtech',
-        href: 'https://facebook.com/simonostendorf.vtech/',
-      },
-    ],
-  },
-  {
-    id: 'dev',
-    links: [
-      {
-        id: 'dev-website',
-        icon: 'website',
-        kind: 'website',
-        handle: 'ostendorf.dev',
-        href: 'https://ostendorf.dev',
-      },
-      {
-        id: 'dev-email',
-        icon: 'email',
-        kind: 'email',
-        handle: 'simon@ostendorf.dev',
-        href: 'mailto:simon@ostendorf.dev',
-      },
-      {
-        id: 'dev-linkedin',
-        icon: 'linkedin',
-        label: 'LinkedIn',
-        handle: 'in/simonostendorf',
-        href: 'https://linkedin.com/in/simonostendorf',
-      },
-      {
-        id: 'dev-github',
-        icon: 'github',
-        label: 'GitHub',
-        handle: '@simonostendorf',
-        href: 'https://github.com/simonostendorf',
-      },
-    ],
-  },
-]
+/** The link of the operator's email address. None without an operator. */
+function emailLinks(operator: Operator | undefined): LinkEntry[] {
+  if (operator === undefined) return []
+  return [
+    {
+      id: 'dev-email',
+      icon: 'email',
+      kind: 'email',
+      handle: operator.email,
+      href: `mailto:${operator.email}`,
+    },
+  ]
+}
+
+/** Both groups for an operator, or for none (the prerender, a page without the tag). */
+export function groupsFor(operator: Operator | undefined): readonly LinkGroup[] {
+  return [
+    {
+      id: 'event',
+      links: [
+        ...phoneLinks(operator),
+        {
+          id: 'event-instagram',
+          icon: 'instagram',
+          label: 'Instagram',
+          handle: '@simonostendorf.vtech',
+          href: 'https://instagram.com/simonostendorf.vtech',
+        },
+        {
+          id: 'event-website',
+          icon: 'website',
+          kind: 'website',
+          handle: 'ostendorf.tech',
+          href: 'https://ostendorf.tech',
+        },
+        {
+          id: 'event-email',
+          icon: 'email',
+          kind: 'email',
+          handle: 'simon@ostendorf.tech',
+          href: 'mailto:simon@ostendorf.tech',
+        },
+        {
+          id: 'event-facebook',
+          icon: 'facebook',
+          label: 'Facebook',
+          handle: 'simonostendorf.vtech',
+          href: 'https://facebook.com/simonostendorf.vtech/',
+        },
+      ],
+    },
+    {
+      id: 'dev',
+      links: [
+        {
+          id: 'dev-website',
+          icon: 'website',
+          kind: 'website',
+          handle: 'ostendorf.dev',
+          href: 'https://ostendorf.dev',
+        },
+        ...emailLinks(operator),
+        {
+          id: 'dev-linkedin',
+          icon: 'linkedin',
+          label: 'LinkedIn',
+          handle: 'in/simonostendorf',
+          href: 'https://linkedin.com/in/simonostendorf',
+        },
+        {
+          id: 'dev-github',
+          icon: 'github',
+          label: 'GitHub',
+          handle: '@simonostendorf',
+          href: 'https://github.com/simonostendorf',
+        },
+      ],
+    },
+  ]
+}

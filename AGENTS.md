@@ -10,7 +10,8 @@ The global baseline already applies here and is not repeated below. The design i
 
 - `cmd/website` wires the service: config, construction and shutdown. `embed.go` embeds `dist/`,
   the built SPA and the prerendered pages, written by `task web:build` and `task prerender`.
-  `contact.go` holds the VCF contact data. `build_test.go` reads the real built output.
+  `contact.go` builds the VCF contact from the operator. `site.go` writes the operator into every
+  page. `build_test.go` reads the real built output.
 - `internal/server` builds the handler. An outer mux serves `GET /contact.vcf` and passes the
   rest to govue's `frontend` package, which also registers the legal routes and the admin listener.
 - `internal/vcf` encodes a contact as a VCF 3.0 file. `internal/config` loads and validates the
@@ -18,7 +19,8 @@ The global baseline already applies here and is not repeated below. The design i
   frontend is missing.
 - `web/` is the Vue SPA on govue's Vue package, a pnpm git dependency.
   `web/src/data/links.ts` is the link list. `web/src/legal` holds the legal texts in both
-  languages and `operator.ts` holds the operator facts. `web/src/theme/link.css` is generated.
+  languages and `operator.ts` reads the operator from the page, it holds no fact.
+  `web/src/theme/link.css` is generated.
 - `charts/more-ostendorf-link` is the Helm chart. `Dockerfile` and `docker-compose.yaml` build
   and run the one binary. `scripts/smoke-test-image.sh` starts a built image and asserts the
   public and the admin listener, and the `docker-build` job runs it.
@@ -29,12 +31,29 @@ The global baseline already applies here and is not repeated below. The design i
 without a file. `dist/` is gitignored. `task build` and `task test:go` declare the frontend as a
 dependency. A bare `go build ./cmd/website` fails on a fresh checkout.
 
-## The contact data lives in two places
+## The operator comes from the deployment
 
-- The VCF phone, email and website live in `cmd/website/contact.go`.
-- The phone number is also in `web/src/data/links.ts`. `contact_test.go` compares the two.
-- The email and the website in the VCF are the development ones. Which ones the owner wants
-  is an open question in the concept doc.
+No operator fact is written in the repository: not the name, the address, the phone number, the
+email or the VAT ID. Not in source, tests, docs or the README either. Tests use fixture values
+such as `example.org`. The brand name of the site is no operator fact. It stays in the page
+title and the VCF file name.
+
+- govue's `operator.Load` reads the `OPERATOR_*` variables in `internal/config`. `site.go` writes
+  the result into a meta tag of every page, `web/src/legal/operator.ts` reads it back. The legal
+  pages, the profile links and the VCF share that one operator.
+- Required: `OPERATOR_NAME`, `_STREET`, `_POSTAL_CODE`, `_CITY` and `_EMAIL`. Optional: `_COUNTRY`,
+  `_PHONE`, `_REPRESENTATIVE`, `_REGISTER`, `_VAT_ID`, `_CONTENT_RESPONSIBLE` and
+  `_DATA_PROTECTION`. An empty optional value leaves its line out.
+- The server refuses to start without a required value or with a placeholder such as `TODO`. The
+  error names the variable and the rule, never the value. A local run needs them too, see
+  `.env.example`.
+- The chart `operator` block has the same names. A `required` guard in `templates/deployment.yaml`
+  fails the render without one of the five. Every test suite sets them, and `task lint:helm` and
+  `task validate:kubeconform` pass `OPERATOR_SET`.
+- `OPERATOR_PHONE` is in international form, because the `wa.me` link is built from its digits.
+  Without it the page has no phone and WhatsApp row and the VCF has no TEL line.
+- The `simon@ostendorf.tech` row and the VCF website `https://ostendorf.dev` are the brand's, not
+  operator facts. The dev email row is the operator's email.
 
 ## The theme is generated
 
@@ -65,9 +84,10 @@ the page that was loaded.
   vtech page through govue's `Config.Redirects` in `site.go`. `/` goes to the language first.
 - `VtechPage.vue` lists the `event` group, `DevPage.vue` the `dev` group. Both keep the VCF
   download. They pass `profile` to `AppLayout`, which shows the profile switch in the header.
-- The `event` group is the phone number, WhatsApp, Instagram, `ostendorf.tech`,
-  `simon@ostendorf.tech` and Facebook as the last row. The `dev` group is the website, the email,
-  LinkedIn and GitHub, without Facebook and `ostendorf.tech`. `links.test.ts` pins both lists.
+- The `event` group is the phone number and WhatsApp, both only while the operator has a phone,
+  then Instagram, `ostendorf.tech`, `simon@ostendorf.tech` and Facebook as the last row. The
+  `dev` group is the website, the operator's email, LinkedIn and GitHub, without Facebook and
+  `ostendorf.tech`. `links.test.ts` pins both lists, with and without a phone.
 - The profile switch is `ProfileSwitch.vue`, a slider of two real links in the govue header
   nav slot, styled in `web/src/styles/profile-switch.css`. The click slides the thumb for 180 ms,
   then follows the link, at once under `prefers-reduced-motion`.

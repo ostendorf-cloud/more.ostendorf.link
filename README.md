@@ -33,7 +33,7 @@ Installs the pinned toolchain (Go, Node, pnpm and the lint and release tooling) 
 task web:build   # builds the SPA into cmd/website/dist
 task prerender   # renders every page to static HTML and checks the legal pages
 task build       # compiles the website binary into bin/website
-bin/website
+bin/website      # needs the OPERATOR_* variables, see Configuration
 ```
 
 The public listener answers on `:8080`. The contact card is `GET /contact.vcf`, served as
@@ -43,10 +43,23 @@ run needs `ALLOW_PLAIN_HTTP=true`, which drops the HSTS header.
 
 ## Configuration
 
-`.env.example` lists the variables. All are optional and none is a secret.
+`.env.example` lists the variables. None is a secret. The five required `OPERATOR_*` variables
+have no default: the server refuses to start without them.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
+| `OPERATOR_NAME` | Required. Name of the operator, named in the imprint and the privacy page | none |
+| `OPERATOR_STREET` | Required. Street and number | none |
+| `OPERATOR_POSTAL_CODE` | Required. Postal code | none |
+| `OPERATOR_CITY` | Required. City | none |
+| `OPERATOR_EMAIL` | Required. Contact email, also on the contact card and the development profile | none |
+| `OPERATOR_COUNTRY` | Country. The line is left out when empty | empty |
+| `OPERATOR_PHONE` | Phone number in international form such as `+49 30 0000000`. Without it the page has no phone and WhatsApp link and the contact card no phone | empty |
+| `OPERATOR_REPRESENTATIVE` | Who represents the operator | empty |
+| `OPERATOR_REGISTER` | Register entry | empty |
+| `OPERATOR_VAT_ID` | VAT ID | empty |
+| `OPERATOR_CONTENT_RESPONSIBLE` | Person responsible for the content | empty |
+| `OPERATOR_DATA_PROTECTION` | Data protection contact, when it differs from the email | empty |
 | `LISTEN_ADDR` | Address of the public listener | `:8080` |
 | `ADMIN_ADDR` | Address of the admin listener | `:8081` |
 | `SITE_URL` | Public origin for canonical links, `robots.txt` and the sitemap | `https://more.ostendorf.link` |
@@ -57,6 +70,11 @@ run needs `ALLOW_PLAIN_HTTP=true`, which drops the HSTS header.
 | `TRUSTED_PROXIES` | CIDRs of the proxies in front, whose `X-Forwarded-For` is believed | empty |
 | `UMAMI_URL` | Base URL of Umami, with `UMAMI_WEBSITE_ID` turns on server side counting | empty |
 | `UMAMI_WEBSITE_ID` | Website UUID in Umami, both or neither | empty |
+
+The operator values are public page content. The server refuses a missing required value and a
+placeholder such as `TODO` or `[City]` when it starts, and the error names the variable and the
+rule, never the value. A local run needs them too: copy `.env.example` to `.env` and replace the
+example values. The chart takes them as the `operator` block of its values.
 
 ## Container
 

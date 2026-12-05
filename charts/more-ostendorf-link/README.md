@@ -20,8 +20,10 @@ helm install more-ostendorf-link oci://ghcr.io/ostendorf-cloud/charts/more-osten
   --namespace more-ostendorf-link --create-namespace
 ```
 
-A default install renders no external route. Turn on `ingress.enabled` or `httpRoute.enabled`,
-never both: the render fails when both are true.
+The command above fails the render: the five required `operator` values have no default, see
+[The operator is required](#the-operator-is-required). A default install renders no external
+route. Turn on `ingress.enabled` or `httpRoute.enabled`, never both: the render fails when both
+are true.
 
 ## Values
 
@@ -50,6 +52,18 @@ never both: the render fails when both are true.
 | `config.logLevel` | `LOG_LEVEL` | `info` |
 | `config.trustedProxyCidrs` | `TRUSTED_PROXIES`, required while `ingress.enabled` or `httpRoute.enabled` is true | `""` |
 | `config.umami.url`, `config.umami.websiteId` | Server side counting, both or neither | `""` |
+| `operator.name` | Required. `OPERATOR_NAME`: the name in the imprint and the privacy page | `""` |
+| `operator.street` | Required. `OPERATOR_STREET` | `""` |
+| `operator.postalCode` | Required. `OPERATOR_POSTAL_CODE`. Quote it, or use `--set-string`, so a leading zero survives | `""` |
+| `operator.city` | Required. `OPERATOR_CITY` | `""` |
+| `operator.email` | Required. `OPERATOR_EMAIL`: the contact address of the imprint, the contact card and the development profile | `""` |
+| `operator.country` | `OPERATOR_COUNTRY`. Left out of the page when empty | `""` |
+| `operator.phone` | `OPERATOR_PHONE`, in international form such as `+49 30 0000000`. Left out when empty, and then the page has no phone and WhatsApp link and the contact card no phone | `""` |
+| `operator.representative` | `OPERATOR_REPRESENTATIVE`: who represents the operator. Left out when empty | `""` |
+| `operator.register` | `OPERATOR_REGISTER`: the register entry. Left out when empty | `""` |
+| `operator.vatId` | `OPERATOR_VAT_ID`. Left out when empty | `""` |
+| `operator.contentResponsible` | `OPERATOR_CONTENT_RESPONSIBLE`. Left out when empty | `""` |
+| `operator.dataProtection` | `OPERATOR_DATA_PROTECTION`: a data protection contact that differs from `email`. Left out when empty | `""` |
 | `networkPolicy.enabled` | Render a `NetworkPolicy` | `false` |
 | `networkPolicy.ingressController` | Namespace and pods allowed to reach the public port, the namespace selector is required when enabled | `{}` |
 | `networkPolicy.scraper.from` | Peers that may reach the admin port, a raw NetworkPolicy peer list, an empty list fails the render | every pod of the namespace `monitoring` |
@@ -63,6 +77,38 @@ never both: the render fails when both are true.
 | `nodeSelector`, `tolerations`, `affinity` | Scheduling | empty |
 
 `values.schema.json` rejects a misconfiguration early.
+
+## The operator is required
+
+The imprint, the privacy page, the contact links and the contact card name the operator of the
+site. The image holds none of it: the chart passes the `operator` values as the `OPERATOR_*`
+environment variables, so one image serves any operator. The values are public page content, not
+secrets, and sit in the Deployment manifest. The chart carries no default, because a placeholder
+would end up on a public legal page.
+
+- `operator.name`, `street`, `postalCode`, `city` and `email` are required. The render fails
+  with a message that names the missing value when one is empty or holds only blanks. The message
+  never prints a value.
+- The application refuses to start when a required value is missing or when a value is a
+  placeholder such as `TODO` or `[City]`, when `email` is no address, or when a value is longer
+  than 300 characters or holds a control character. The pod then ends in a restart loop, and its
+  log names the variable and the rule, never the value.
+- An empty optional value leaves its variable out of the Deployment and its line out of the page.
+- `operator.phone` must be in international form, for example `+49 30 0000000`. The `wa.me`
+  WhatsApp link is built from its digits, so a national number opens the wrong chat.
+- `values.schema.json` accepts only the twelve keys and strings. A number such as an unquoted
+  postal code fails the install, so quote it or use `--set-string`.
+
+```sh
+helm install more-ostendorf-link oci://ghcr.io/ostendorf-cloud/charts/more-ostendorf-link \
+  --version <version> \
+  --namespace more-ostendorf-link --create-namespace \
+  --set-string operator.name="Example Operator" \
+  --set-string operator.street="Example Street 1" \
+  --set-string operator.postalCode=12345 \
+  --set-string operator.city="Example City" \
+  --set-string operator.email=contact@example.org
+```
 
 ## Trusted proxies
 
@@ -95,6 +141,9 @@ is then required.
 - An empty `networkPolicy.scraper.from` fails the render.
 
 ## Upgrade notes
+
+- The `operator` values are new and required. An upgrade without `operator.name`, `street`,
+  `postalCode`, `city` and `email` fails the render, so set them before you upgrade.
 
 - `networkPolicy.metrics` is removed. It took a `namespaceSelector` and a `podSelector` as label
   maps and rendered no rule while both were empty. The render now fails while either one is set,

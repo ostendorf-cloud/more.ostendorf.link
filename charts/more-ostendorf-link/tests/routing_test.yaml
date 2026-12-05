@@ -3,6 +3,15 @@ templates:
   - templates/deployment.yaml
   - templates/ingress.yaml
   - templates/httproute.yaml
+# The operator values are required, so every suite sets the five of them. operator_test.yaml
+# covers the operator itself.
+set:
+  operator:
+    name: Example Operator
+    street: Example Street 1
+    postalCode: "12345"
+    city: Example City
+    email: contact@example.org
 tests:
   - it: renders an Ingress and no HTTPRoute when only ingress is enabled
     set:

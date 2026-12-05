@@ -4,6 +4,15 @@ suite: trusted proxies
 templates:
   - templates/deployment.yaml
   - templates/networkpolicy.yaml
+# The operator values are required, so every suite sets the five of them. operator_test.yaml
+# covers the operator itself.
+set:
+  operator:
+    name: Example Operator
+    street: Example Street 1
+    postalCode: "12345"
+    city: Example City
+    email: contact@example.org
 tests:
   - it: renders with no route and no trusted proxy, the default
     template: templates/deployment.yaml

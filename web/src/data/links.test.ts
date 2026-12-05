@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
-import { groups } from './links'
+import { FIXTURE_OPERATOR, MINIMAL_OPERATOR } from '@/test/operatorFixture'
 
-function linksOf(id: 'event' | 'dev') {
-  const group = groups.find((g) => g.id === id)
+import { groupsFor } from './links'
+
+const groups = groupsFor(FIXTURE_OPERATOR)
+
+function linksOf(id: 'event' | 'dev', set = groups) {
+  const group = set.find((g) => g.id === id)
   if (group === undefined) throw new Error(`no group ${id}`)
   return group.links
 }
 
-function hrefs(id: 'event' | 'dev'): string[] {
-  return linksOf(id).map((l) => l.href)
+function hrefs(id: 'event' | 'dev', set = groups): string[] {
+  return linksOf(id, set).map((l) => l.href)
 }
 
 describe('link groups', () => {
@@ -19,8 +23,8 @@ describe('link groups', () => {
 
   it('keeps the event technology links in their order', () => {
     expect(hrefs('event')).toEqual([
-      'tel:+4915730971784',
-      'https://wa.me/4915730971784',
+      'tel:+000000000000',
+      'https://wa.me/000000000000',
       'https://instagram.com/simonostendorf.vtech',
       'https://ostendorf.tech',
       'mailto:simon@ostendorf.tech',
@@ -36,10 +40,17 @@ describe('link groups', () => {
   it('keeps the development links in their order', () => {
     expect(hrefs('dev')).toEqual([
       'https://ostendorf.dev',
-      'mailto:simon@ostendorf.dev',
+      'mailto:contact@example.org',
       'https://linkedin.com/in/simonostendorf',
       'https://github.com/simonostendorf',
     ])
+  })
+
+  it('takes the phone number and the email address from the operator', () => {
+    const phone = linksOf('event').find((l) => l.id === 'event-phone')
+    const email = linksOf('dev').find((l) => l.id === 'dev-email')
+    expect(phone?.handle).toBe(FIXTURE_OPERATOR.phone)
+    expect(email?.handle).toBe(FIXTURE_OPERATOR.email)
   })
 
   it('lists no Facebook and no ostendorf.tech address in the development group', () => {
@@ -67,5 +78,37 @@ describe('link groups', () => {
   it('gives every link a unique id', () => {
     const ids = groups.flatMap((g) => g.links.map((l) => l.id))
     expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('link groups without a phone number', () => {
+  const without = groupsFor(MINIMAL_OPERATOR)
+
+  it('leaves out the phone and the WhatsApp link', () => {
+    expect(linksOf('event', without).map((l) => l.id)).toEqual([
+      'event-instagram',
+      'event-website',
+      'event-email',
+      'event-facebook',
+    ])
+  })
+
+  it('keeps the email address of the operator', () => {
+    expect(hrefs('dev', without)).toContain('mailto:contact@example.org')
+  })
+})
+
+describe('link groups without an operator', () => {
+  const none = groupsFor(undefined)
+
+  it('leaves out every link that holds an operator fact', () => {
+    const everything = JSON.stringify(none)
+    expect(everything).not.toContain('tel:')
+    expect(everything).not.toContain('wa.me')
+    expect(linksOf('dev', none).map((l) => l.id)).toEqual([
+      'dev-website',
+      'dev-linkedin',
+      'dev-github',
+    ])
   })
 })

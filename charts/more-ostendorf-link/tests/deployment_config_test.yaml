@@ -1,12 +1,21 @@
 suite: application configuration
 templates:
   - templates/deployment.yaml
+# The operator values are required, so every suite sets the five of them. operator_test.yaml
+# covers the operator itself.
+set:
+  operator:
+    name: Example Operator
+    street: Example Street 1
+    postalCode: "12345"
+    city: Example City
+    email: contact@example.org
 tests:
-  - it: renders only the listen addresses and the log level by default, so counting is off
+  - it: renders only the operator, the listen addresses and the log level by default, so counting is off
     asserts:
       - lengthEqual:
           path: spec.template.spec.containers[0].env
-          count: 3
+          count: 8
 
   - it: renders the site url when set
     set:

@@ -1,10 +1,11 @@
 import { render, screen, within } from '@testing-library/vue'
 import { createGovueI18n } from '@ostendorf-cloud/govue'
 import type { Component } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { groups, type GroupId } from '@/data/links'
+import { groupsFor, type GroupId } from '@/data/links'
 import { siteMessages } from '@/lib/texts'
+import { clearOperatorMeta, FIXTURE_OPERATOR, setOperatorMeta } from '@/test/operatorFixture'
 
 import DevPage from './DevPage.vue'
 import VtechPage from './VtechPage.vue'
@@ -26,8 +27,12 @@ function renderPage(page: Component, locale: Lang) {
   })
 }
 
+// The page reads the operator out of the document, as the Go server writes it.
+beforeEach(() => setOperatorMeta(FIXTURE_OPERATOR))
+afterEach(clearOperatorMeta)
+
 function hrefsOf(id: GroupId): string[] {
-  return (groups.find((g) => g.id === id)?.links ?? []).map((l) => l.href)
+  return (groupsFor(FIXTURE_OPERATOR).find((g) => g.id === id)?.links ?? []).map((l) => l.href)
 }
 
 const profiles = [
@@ -130,7 +135,18 @@ describe('the event technology profile', () => {
   it('shows the event addresses and none of the development ones', () => {
     renderPage(VtechPage, 'de')
     expect(screen.getByText('simon@ostendorf.tech')).toBeVisible()
-    expect(screen.queryByText('simon@ostendorf.dev')).toBeNull()
+    expect(screen.queryByText(FIXTURE_OPERATOR.email)).toBeNull()
+  })
+
+  it('shows the operator phone number and leaves it out when none is set', () => {
+    const { unmount } = renderPage(VtechPage, 'de')
+    // The phone row and the WhatsApp row both show the number.
+    expect(screen.getAllByText(FIXTURE_OPERATOR.phone as string)).toHaveLength(2)
+    unmount()
+    setOperatorMeta({ ...FIXTURE_OPERATOR, phone: undefined })
+    const { container } = renderPage(VtechPage, 'de')
+    expect(screen.queryByText(FIXTURE_OPERATOR.phone as string)).toBeNull()
+    expect(container.querySelectorAll('ul.pf-links > li > a.pf-row')).toHaveLength(4)
   })
 
   it('shows Facebook as an ordinary last row', () => {
@@ -163,8 +179,15 @@ describe('the event technology profile', () => {
 describe('the development profile', () => {
   it('shows the development addresses and none of the event ones', () => {
     renderPage(DevPage, 'de')
-    expect(screen.getByText('simon@ostendorf.dev')).toBeVisible()
+    expect(screen.getByText(FIXTURE_OPERATOR.email)).toBeVisible()
     expect(screen.queryByText(/simon-ostendorf\.de/)).toBeNull()
+  })
+
+  it('leaves out the operator email address when the page has no operator', () => {
+    clearOperatorMeta()
+    renderPage(DevPage, 'de')
+    expect(screen.queryByText(FIXTURE_OPERATOR.email)).toBeNull()
+    expect(screen.getByText('ostendorf.dev')).toBeVisible()
   })
 
   it('shows the prompt and hides it from a screen reader', () => {

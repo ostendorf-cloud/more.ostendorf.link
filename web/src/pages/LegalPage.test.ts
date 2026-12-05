@@ -1,10 +1,14 @@
 import { render, screen } from '@testing-library/vue'
 import { createGovueI18n } from '@ostendorf-cloud/govue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { siteMessages } from '@/lib/texts'
+import { clearOperatorMeta, FIXTURE_OPERATOR, setOperatorMeta } from '@/test/operatorFixture'
 
 import LegalPage from './LegalPage.vue'
+
+beforeEach(() => setOperatorMeta(FIXTURE_OPERATOR))
+afterEach(clearOperatorMeta)
 
 function renderLegal(page: 'imprint' | 'privacy', locale: 'de' | 'en') {
   return render(LegalPage, {
