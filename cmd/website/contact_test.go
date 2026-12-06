@@ -33,17 +33,17 @@ func TestContactOf(t *testing.T) {
 		{
 			name: "all fields",
 			op:   operator.Operator{Name: "Erika Example", Phone: "+00 000 0000000", Email: "contact@example.org"},
-			want: vcf.Contact{Given: "Erika", Family: "Example", Phone: "+00 000 0000000", Email: "contact@example.org", URL: contactURL},
+			want: vcf.Contact{Given: "Erika", Family: "Example", Phone: "+00 000 0000000", Email: "simon@ostendorf.dev", URL: contactURL},
 		},
 		{
 			name: "no phone",
 			op:   operator.Operator{Name: "Erika Example", Email: "contact@example.org"},
-			want: vcf.Contact{Given: "Erika", Family: "Example", Email: "contact@example.org", URL: contactURL},
+			want: vcf.Contact{Given: "Erika", Family: "Example", Email: "simon@ostendorf.dev", URL: contactURL},
 		},
 		{
 			name: "one word name",
 			op:   operator.Operator{Name: "Example", Email: "contact@example.org"},
-			want: vcf.Contact{Family: "Example", Email: "contact@example.org", URL: contactURL},
+			want: vcf.Contact{Family: "Example", Email: "simon@ostendorf.dev", URL: contactURL},
 		},
 	}
 	for _, tt := range tests {
@@ -84,10 +84,13 @@ func TestVCFHandlerCarriesTheOperator(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/contact.vcf", nil))
 	body := rec.Body.String()
-	for _, want := range []string{"FN:Erika Example", "TEL", "+00 000 0000000", "contact@example.org"} {
+	for _, want := range []string{"FN:Erika Example", "TEL", "+00 000 0000000", "simon@ostendorf.dev"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("card lacks %q: %q", want, body)
 		}
+	}
+	if strings.Contains(body, op.Email) {
+		t.Errorf("card carries the operator email: %q", body)
 	}
 }
 

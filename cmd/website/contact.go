@@ -19,16 +19,21 @@ const vcfFilename = "simon-ostendorf.vcf"
 // question in docs/concepts/link-page.md. It is the site's own link, no operator fact.
 const contactURL = "https://ostendorf.dev"
 
-// contactOf is what the VCF file carries: the name, the phone number and the email address of
-// the operator, read from the deployment. An operator without a phone number gets a card
-// without a TEL line.
+// contactEmail is the development email address the VCF carries. Like contactURL and
+// simon@ostendorf.tech it is a brand fact, not an operator fact. The operator email stays in
+// the legal pages. web/src/data/links.ts holds the same address.
+const contactEmail = "simon@ostendorf.dev"
+
+// contactOf is what the VCF file carries: the name and the phone number of the operator, read
+// from the deployment, and the fixed email address and website of the brand. An operator
+// without a phone number gets a card without a TEL line.
 func contactOf(op operator.Operator) vcf.Contact {
 	given, family := splitName(op.Name)
 	return vcf.Contact{
 		Given:  given,
 		Family: family,
 		Phone:  op.Phone,
-		Email:  op.Email,
+		Email:  contactEmail,
 		URL:    contactURL,
 	}
 }

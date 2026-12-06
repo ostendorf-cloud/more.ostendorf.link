@@ -391,10 +391,13 @@ func TestFillOperator(t *testing.T) {
 func TestContactDownloadCarriesTheOperator(t *testing.T) {
 	h := newTestHandler(t)
 	body := get(t, h, "/contact.vcf", "").Body.String()
-	for _, want := range []string{"FN:Erika Example", "+00 000 0000000", "contact@example.org"} {
+	for _, want := range []string{"FN:Erika Example", "+00 000 0000000", "simon@ostendorf.dev"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("card lacks %q: %q", want, body)
 		}
+	}
+	if strings.Contains(body, "contact@example.org") {
+		t.Errorf("card carries the operator email: %q", body)
 	}
 }
 
