@@ -179,13 +179,19 @@ describe('the event technology profile', () => {
 describe('the development profile', () => {
   it('shows the development addresses and none of the event ones', () => {
     renderPage(DevPage, 'de')
-    expect(screen.getByText(FIXTURE_OPERATOR.email)).toBeVisible()
+    expect(screen.getByText('simon@ostendorf.dev')).toBeVisible()
+    expect(screen.getByText('simon@ostendorf.dev').closest('a')).toHaveAttribute(
+      'href',
+      'mailto:simon@ostendorf.dev',
+    )
+    expect(screen.queryByText(FIXTURE_OPERATOR.email)).toBeNull()
     expect(screen.queryByText(/simon-ostendorf\.de/)).toBeNull()
   })
 
-  it('leaves out the operator email address when the page has no operator', () => {
+  it('keeps the dev email address when the page has no operator', () => {
     clearOperatorMeta()
     renderPage(DevPage, 'de')
+    expect(screen.getByText('simon@ostendorf.dev')).toBeVisible()
     expect(screen.queryByText(FIXTURE_OPERATOR.email)).toBeNull()
     expect(screen.getByText('ostendorf.dev')).toBeVisible()
   })

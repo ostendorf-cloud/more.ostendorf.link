@@ -131,9 +131,10 @@ func TestProfileSwitchOfTheRealBuild(t *testing.T) {
 
 // TestLinkListsOfTheRealBuild checks the links of both profile pages in both languages: the
 // hrefs appear in the specified order, and the development page names neither Facebook nor
-// the event technology site. The prerendered pages hold no operator, so the phone, the
-// WhatsApp link and the development email address are not among them. The bundle adds those
-// rows in the browser, see web/src/data/links.test.ts.
+// the event technology site. The prerendered pages hold no operator, so the phone and the
+// WhatsApp link are not among them. The bundle adds those rows in the browser, see
+// web/src/data/links.test.ts. The development email address is the brand's, so the page
+// carries it without an operator and never the operator email.
 func TestLinkListsOfTheRealBuild(t *testing.T) {
 	h := newTestHandler(t)
 	lists := map[string]struct {
@@ -152,10 +153,11 @@ func TestLinkListsOfTheRealBuild(t *testing.T) {
 		"dev": {
 			hrefs: []string{
 				`href="https://ostendorf.dev"`,
+				`href="mailto:simon@ostendorf.dev"`,
 				`href="https://linkedin.com/in/simonostendorf"`,
 				`href="https://github.com/simonostendorf"`,
 			},
-			banned: []string{"facebook", "ostendorf.tech", "vt-channel", `href="mailto:`},
+			banned: []string{"facebook", "ostendorf.tech", "vt-channel", "mailto:contact@example.org"},
 		},
 	}
 	for _, lang := range []string{"de", "en"} {
