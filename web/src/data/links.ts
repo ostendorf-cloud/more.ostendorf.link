@@ -1,8 +1,8 @@
 /**
- * The links of the page, in display order. The phone number, the WhatsApp link and the
- * development email address are the operator's, so they come from the deployment, see
- * legal/operator.ts. A page without an operator, or an operator without a phone number,
- * lists the other links. The VCF file is built on the Go side from the same operator.
+ * The links of the page, in display order. The phone number and the WhatsApp link are the
+ * operator's, so they come from the deployment, see legal/operator.ts. A page without an
+ * operator, or an operator without a phone number, lists the other links. The VCF file is
+ * built on the Go side from the same operator.
  */
 import { phoneHref, whatsAppHref, type Operator } from '@/legal/operator'
 
@@ -51,19 +51,12 @@ function phoneLinks(operator: Operator | undefined): LinkEntry[] {
   ]
 }
 
-/** The link of the operator's email address. None without an operator. */
-function emailLinks(operator: Operator | undefined): LinkEntry[] {
-  if (operator === undefined) return []
-  return [
-    {
-      id: 'dev-email',
-      icon: 'email',
-      kind: 'email',
-      handle: operator.email,
-      href: `mailto:${operator.email}`,
-    },
-  ]
-}
+/**
+ * The development email address is a brand fact like simon@ostendorf.tech, not an operator
+ * fact. It stays the same with and without an operator. The Go side holds the same address in
+ * cmd/website/contact.go.
+ */
+const DEV_EMAIL = 'simon@ostendorf.dev'
 
 /** Both groups for an operator, or for none (the prerender, a page without the tag). */
 export function groupsFor(operator: Operator | undefined): readonly LinkGroup[] {
@@ -112,7 +105,13 @@ export function groupsFor(operator: Operator | undefined): readonly LinkGroup[] 
           handle: 'ostendorf.dev',
           href: 'https://ostendorf.dev',
         },
-        ...emailLinks(operator),
+        {
+          id: 'dev-email',
+          icon: 'email',
+          kind: 'email',
+          handle: DEV_EMAIL,
+          href: `mailto:${DEV_EMAIL}`,
+        },
         {
           id: 'dev-linkedin',
           icon: 'linkedin',

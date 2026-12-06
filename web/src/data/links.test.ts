@@ -40,17 +40,19 @@ describe('link groups', () => {
   it('keeps the development links in their order', () => {
     expect(hrefs('dev')).toEqual([
       'https://ostendorf.dev',
-      'mailto:contact@example.org',
+      'mailto:simon@ostendorf.dev',
       'https://linkedin.com/in/simonostendorf',
       'https://github.com/simonostendorf',
     ])
   })
 
-  it('takes the phone number and the email address from the operator', () => {
+  it('takes the phone number from the operator and the dev email from the brand', () => {
     const phone = linksOf('event').find((l) => l.id === 'event-phone')
     const email = linksOf('dev').find((l) => l.id === 'dev-email')
     expect(phone?.handle).toBe(FIXTURE_OPERATOR.phone)
-    expect(email?.handle).toBe(FIXTURE_OPERATOR.email)
+    expect(email?.handle).toBe('simon@ostendorf.dev')
+    expect(email?.handle).not.toBe(FIXTURE_OPERATOR.email)
+    expect(JSON.stringify(linksOf('dev'))).not.toContain(FIXTURE_OPERATOR.email)
   })
 
   it('lists no Facebook and no ostendorf.tech address in the development group', () => {
@@ -93,8 +95,8 @@ describe('link groups without a phone number', () => {
     ])
   })
 
-  it('keeps the email address of the operator', () => {
-    expect(hrefs('dev', without)).toContain('mailto:contact@example.org')
+  it('keeps the dev email address of the brand', () => {
+    expect(hrefs('dev', without)).toContain('mailto:simon@ostendorf.dev')
   })
 })
 
@@ -107,6 +109,7 @@ describe('link groups without an operator', () => {
     expect(everything).not.toContain('wa.me')
     expect(linksOf('dev', none).map((l) => l.id)).toEqual([
       'dev-website',
+      'dev-email',
       'dev-linkedin',
       'dev-github',
     ])

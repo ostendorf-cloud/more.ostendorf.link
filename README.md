@@ -52,7 +52,7 @@ have no default: the server refuses to start without them.
 | `OPERATOR_STREET` | Required. Street and number | none |
 | `OPERATOR_POSTAL_CODE` | Required. Postal code | none |
 | `OPERATOR_CITY` | Required. City | none |
-| `OPERATOR_EMAIL` | Required. Contact email, also on the contact card and the development profile | none |
+| `OPERATOR_EMAIL` | Required. Contact email of the imprint and the privacy page only | none |
 | `OPERATOR_COUNTRY` | Country. The line is left out when empty | empty |
 | `OPERATOR_PHONE` | Phone number in international form such as `+49 30 0000000`. Without it the page has no phone and WhatsApp link and the contact card no phone | empty |
 | `OPERATOR_REPRESENTATIVE` | Who represents the operator | empty |

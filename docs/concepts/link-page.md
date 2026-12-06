@@ -15,7 +15,8 @@
 - Each profile page links to the other one in the same language.
 - The vtech page lists the phone number, WhatsApp, Instagram, the website `ostendorf.tech`, the
   email `simon@ostendorf.tech` and Facebook, in that order. Facebook is the last row.
-- The dev page lists the website, the email, LinkedIn and GitHub, in that order.
+- The dev page lists the website, the email `simon@ostendorf.dev`, LinkedIn and GitHub, in that
+  order. The email is the brand's, fixed, never the operator's.
 - Each link shows an icon, a name and a handle line, and works on a phone width.
 - Light and dark mode follow the shared theme and its switch, whichever profile is shown.
 - Both looks keep their dark colours from the old pages and have a designed light variant.
@@ -130,7 +131,8 @@
 ## Open questions
 
 - Which website does the VCF carry? Proposal: `https://ostendorf.dev`. Owner decides. The email
-  and the phone number are the operator's, from `OPERATOR_EMAIL` and `OPERATOR_PHONE`.
+  is the brand's `simon@ostendorf.dev`, fixed, the owner confirms it in review. The phone number
+  is the operator's, from `OPERATOR_PHONE`.
 - Is the page bilingual, or English only like ostendorf.dev? The build assumes German and English.
 - Which license applies? The siblings are proprietary. The baseline default is Apache-2.0. Owner decides.
 - Which email do the legal pages name as the contact? The deployment decides through
