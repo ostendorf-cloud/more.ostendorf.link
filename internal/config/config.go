@@ -21,19 +21,19 @@ import (
 
 // Defaults applied to a variable left unset.
 const (
-	DefaultListenAddr      = ":8080"
-	DefaultAdminListenAddr = ":8081"
-	DefaultSiteURL         = "https://more.ostendorf.link"
-	DefaultLogLevel        = "info"
-	DefaultRateLimitBurst  = 120
-	DefaultRateLimitPer    = time.Minute
+	DefaultListenAddr        = ":8080"
+	DefaultMetricsListenAddr = ":9090"
+	DefaultSiteURL           = "https://more.ostendorf.link"
+	DefaultLogLevel          = "info"
+	DefaultRateLimitBurst    = 120
+	DefaultRateLimitPer      = time.Minute
 )
 
 // Config is the server's whole configuration.
 type Config struct {
 	ListenAddr string
-	// AdminListenAddr serves health, readiness and metrics, never the pages.
-	AdminListenAddr string
+	// MetricsListenAddr serves health, readiness and metrics, never the pages.
+	MetricsListenAddr string
 	// SiteURL is the public origin. Its host name is the host page views are reported
 	// under. The pages and the sitemap carry the origin the build was made with.
 	SiteURL  *url.URL
@@ -72,12 +72,12 @@ func Load(getenv func(string) string) (Config, error) {
 	loader := envconf.New(getenv)
 
 	cfg := Config{
-		ListenAddr:      loader.String("LISTEN_ADDR", DefaultListenAddr),
-		AdminListenAddr: loader.String("ADMIN_ADDR", DefaultAdminListenAddr),
-		SiteURL:         loader.URL("SITE_URL", DefaultSiteURL),
-		RateLimitBurst:  loader.Int("RATE_LIMIT_BURST", DefaultRateLimitBurst, 1, 100_000),
-		RateLimitPer:    loader.Duration("RATE_LIMIT_PER", DefaultRateLimitPer, time.Second, time.Hour),
-		AllowPlainHTTP:  loader.Bool("ALLOW_PLAIN_HTTP", false),
+		ListenAddr:        loader.String("LISTEN_ADDR", DefaultListenAddr),
+		MetricsListenAddr: loader.String("METRICS_ADDR", DefaultMetricsListenAddr),
+		SiteURL:           loader.URL("SITE_URL", DefaultSiteURL),
+		RateLimitBurst:    loader.Int("RATE_LIMIT_BURST", DefaultRateLimitBurst, 1, 100_000),
+		RateLimitPer:      loader.Duration("RATE_LIMIT_PER", DefaultRateLimitPer, time.Second, time.Hour),
+		AllowPlainHTTP:    loader.Bool("ALLOW_PLAIN_HTTP", false),
 	}
 
 	var problems []error
@@ -95,8 +95,8 @@ func Load(getenv func(string) string) (Config, error) {
 	fail(wrap("TRUSTED_PROXIES", err))
 	cfg.TrustedProxies = prefixes
 
-	if cfg.AdminListenAddr == "" {
-		fail(wrap("ADMIN_ADDR", errors.New("must not be empty, the probes and the metrics live there")))
+	if cfg.MetricsListenAddr == "" {
+		fail(wrap("METRICS_ADDR", errors.New("must not be empty, the probes and the metrics live there")))
 	}
 
 	// govue's own messages name the variable at fault, so no wrap here.

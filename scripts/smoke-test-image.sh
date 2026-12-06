@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Starts the container image given as $1 and asserts it actually serves
-# a request: health, readiness and metrics on the admin listener, and
+# a request: health, readiness and metrics on the metrics listener, and
 # the pages and the contact card download on the public one. Run by the
 # docker-build job in .github/workflows/checks.yaml right after it builds
 # and loads the image, so this never needs a registry.
@@ -18,7 +18,7 @@ fi
 image="$1"
 container="more-ostendorf-link-smoke-$$"
 base_url="http://127.0.0.1:8080"
-admin_url="http://127.0.0.1:8081"
+metrics_url="http://127.0.0.1:9090"
 ready_timeout=30
 fail=0
 
@@ -48,10 +48,10 @@ docker run \
   --env OPERATOR_EMAIL=contact@example.org \
   --env OPERATOR_PHONE="+49 30 0000000" \
   --publish "127.0.0.1:8080:8080" \
-  --publish "127.0.0.1:8081:8081" \
+  --publish "127.0.0.1:9090:9090" \
   "$image" >/dev/null
 
-# wait_for_health polls /healthz on the admin listener for up to
+# wait_for_health polls /healthz on the metrics listener for up to
 # ready_timeout seconds, failing immediately once the container itself
 # has exited rather than waiting out the full timeout for a process that
 # is already gone.
@@ -64,7 +64,7 @@ wait_for_health() {
       echo "${container} exited early with code ${exit_code}" >&2
       return 1
     fi
-    if curl --fail --silent --show-error --max-time 2 "${admin_url}/healthz" >/dev/null 2>&1; then
+    if curl --fail --silent --show-error --max-time 2 "${metrics_url}/healthz" >/dev/null 2>&1; then
       return 0
     fi
     sleep 1
@@ -80,7 +80,7 @@ fi
 
 # assert_status records a failure and keeps going, checking every route
 # rather than stopping at the first failure. It defaults to base_url, the
-# public listener. A third argument points at the admin listener instead.
+# public listener. A third argument points at the metrics listener instead.
 assert_status() {
   local path="$1" want="$2" url="${3:-$base_url}" got
   got="$(curl --silent --output /dev/null --write-out '%{http_code}' "${url}${path}")" || got=""
@@ -101,12 +101,12 @@ assert_header() {
   fi
 }
 
-assert_status "/healthz" "200" "$admin_url"
-assert_status "/readyz" "200" "$admin_url"
-assert_status "/metrics" "200" "$admin_url"
+assert_status "/healthz" "200" "$metrics_url"
+assert_status "/readyz" "200" "$metrics_url"
+assert_status "/metrics" "200" "$metrics_url"
 
 # The public listener never answers /metrics: health and metrics only
-# live on the admin listener above.
+# live on the metrics listener above.
 assert_status "/metrics" "404"
 
 # The root redirects to the language of the visitor, and the language roots redirect to the

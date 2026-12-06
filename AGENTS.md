@@ -14,7 +14,7 @@ The global baseline already applies here and is not repeated below. The design i
   and website. `site.go` writes the operator into every
   page. `build_test.go` reads the real built output.
 - `internal/server` builds the handler. An outer mux serves `GET /contact.vcf` and passes the
-  rest to govue's `frontend` package, which also registers the legal routes and the admin listener.
+  rest to govue's `frontend` package, which also registers the legal routes and the metrics listener.
 - `internal/vcf` encodes a contact as a VCF 3.0 file. `internal/config` loads and validates the
   environment once, aggregated into one error. `internal/embedfs` fails the start when the built
   frontend is missing.
@@ -24,7 +24,7 @@ The global baseline already applies here and is not repeated below. The design i
   `web/src/theme/link.css` is generated.
 - `charts/more-ostendorf-link` is the Helm chart. `Dockerfile` and `docker-compose.yaml` build
   and run the one binary. `scripts/smoke-test-image.sh` starts a built image and asserts the
-  public and the admin listener, and the `docker-build` job runs it.
+  public and the metrics listener, and the `docker-build` job runs it.
 
 ## A build needs the frontend first
 

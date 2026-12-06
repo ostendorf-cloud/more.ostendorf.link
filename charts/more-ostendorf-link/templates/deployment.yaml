@@ -112,7 +112,7 @@ spec:
             {{- end }}
             - name: LISTEN_ADDR
               value: {{ printf ":%d" (int .Values.service.port) | quote }}
-            - name: ADMIN_ADDR
+            - name: METRICS_ADDR
               value: {{ printf ":%d" (int .Values.service.metricsPort) | quote }}
             {{- with .Values.config.siteUrl }}
             - name: SITE_URL

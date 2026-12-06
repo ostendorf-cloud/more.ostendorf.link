@@ -42,7 +42,7 @@ are true.
 | `securityContext` | Read-only root filesystem, no privilege escalation, drop all capabilities | see `values.yaml` |
 | `service.type` | Type of the main Service. The metrics Service is always `ClusterIP` | `ClusterIP` |
 | `service.port` | Public port, also `LISTEN_ADDR` | `8080` |
-| `service.metricsPort` | Metrics port for health, readiness and metrics, also `ADMIN_ADDR`, never routed | `9090` |
+| `service.metricsPort` | Metrics port for health, readiness and metrics, also `METRICS_ADDR`, never routed | `9090` |
 | `ingress.enabled` | Render an `Ingress` | `false` |
 | `ingress.className`, `ingress.annotations`, `ingress.hosts`, `ingress.tls` | Ingress settings | host `more.ostendorf.link` |
 | `httpRoute.enabled` | Render an `HTTPRoute` | `false` |

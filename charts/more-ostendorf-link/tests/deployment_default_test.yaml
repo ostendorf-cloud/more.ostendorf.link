@@ -111,7 +111,7 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: ADMIN_ADDR
+            name: METRICS_ADDR
             value: ":7001"
 
   - it: always sets resource requests

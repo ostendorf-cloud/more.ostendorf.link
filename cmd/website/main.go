@@ -1,6 +1,6 @@
 // Command website serves more.ostendorf.link: the embedded Vite build with the prerendered
 // pages, through govue's frontend package, and the contact download at /contact.vcf, on
-// its public listener, and /healthz, /readyz and /metrics on a second, administrative
+// its public listener, and /healthz, /readyz and /metrics on a second, metrics
 // listener. It holds no secret and serves no API.
 package main
 
@@ -45,5 +45,5 @@ func run() error {
 	defer stop()
 	// Run drains readiness before shutdown and sends the queued page views once both
 	// listeners stopped.
-	return server.Run(ctx, s, handler, logger, cfg.ListenAddr, cfg.AdminListenAddr)
+	return server.Run(ctx, s, handler, logger, cfg.ListenAddr, cfg.MetricsListenAddr)
 }

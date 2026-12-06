@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     environment:
       LISTEN_ADDR: ":8080"
-      ADMIN_ADDR: ":8081"
+      METRICS_ADDR: ":9090"
       LOG_LEVEL: "debug"
       # The container serves plain HTTP behind no proxy here.
       ALLOW_PLAIN_HTTP: "true"
@@ -33,4 +33,4 @@ services:
       OPERATOR_DATA_PROTECTION: "${OPERATOR_DATA_PROTECTION:-}"
     ports:
       - "127.0.0.1:8080:8080"
-      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:9090:9090"

@@ -38,7 +38,7 @@ bin/website      # needs the OPERATOR_* variables, see Configuration
 
 The public listener answers on `:8080`. The contact card is `GET /contact.vcf`, served as
 `text/vcard` with the file name `simon-ostendorf.vcf`. `/healthz`, `/readyz` and `/metrics` answer
-on a second, administrative listener at `:8081`, never on the public one. Plain HTTP on a local
+on a second, metrics listener at `:9090`, never on the public one. Plain HTTP on a local
 run needs `ALLOW_PLAIN_HTTP=true`, which drops the HSTS header.
 
 ## Configuration
@@ -61,7 +61,7 @@ have no default: the server refuses to start without them.
 | `OPERATOR_CONTENT_RESPONSIBLE` | Person responsible for the content | empty |
 | `OPERATOR_DATA_PROTECTION` | Data protection contact, when it differs from the email | empty |
 | `LISTEN_ADDR` | Address of the public listener | `:8080` |
-| `ADMIN_ADDR` | Address of the admin listener | `:8081` |
+| `METRICS_ADDR` | Address of the metrics listener | `:9090` |
 | `SITE_URL` | Public origin for canonical links, `robots.txt` and the sitemap | `https://more.ostendorf.link` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
 | `RATE_LIMIT_BURST` | Requests a client may burst | `120` |
@@ -86,7 +86,7 @@ Builds the multi-stage `Dockerfile` (frontend, static Go binary, then a non-root
 runtime stage) and serves the page at `http://localhost:8080`. `docker-compose.yaml` is for local
 development only. See `charts/more-ostendorf-link/README.md` for a cluster installation.
 
-`scripts/smoke-test-image.sh <image-ref>` starts a built image and asserts the admin and the
+`scripts/smoke-test-image.sh <image-ref>` starts a built image and asserts the metrics and the
 public listener, the profile pages, the contact card headers and the redirects. The
 `docker-build` job in `.github/workflows/checks.yaml` runs it on `linux/amd64` and `linux/arm64`.
 
