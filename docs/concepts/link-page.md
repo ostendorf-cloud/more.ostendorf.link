@@ -112,10 +112,12 @@
   `OPERATOR_*` variables, five required and seven optional, and the server refuses to start
   without the required ones. The deployment sets them through the chart's `operator` values.
   The imprint, the privacy page, the contact links and the VCF share that one operator.
-- The pages show the operator after JavaScript has read the meta tag. The prerender has no
-  `document`, so the prerendered imprint and privacy page carry no operator data, and a
-  visitor without JavaScript sees the fallback line. This is a risk for the imprint and is
-  tracked in a follow-up issue.
+- The imprint and the privacy page name the operator in the HTML. The prerender has no
+  `document`, so it writes govue's operator tokens as text, and the server fills them at start
+  from the same operator. A visitor without JavaScript reads the operator. The browser renders
+  the same text from the meta tag. The email and the phone number are links only in the
+  browser, because a token is text and a link is an attribute. The fallback line stays for a
+  page that has neither the tokens nor the meta tag, such as the Vite dev server.
 - The chart carries a default deny NetworkPolicy and runs as user 65532.
 
 ## Alternatives

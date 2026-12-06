@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
+	"strings"
 
 	"github.com/ostendorf-cloud/govue/analytics"
 	"github.com/ostendorf-cloud/govue/clientip"
@@ -103,6 +104,42 @@ func injectOperator(op operator.Operator, build fs.FS) (fs.FS, error) {
 	return op.Inject(build, operatorPlaceholder, pages...)
 }
 
+// operatorPages are the prerendered files that carry the tokens of govue's operator.Fill: the
+// imprint and the privacy page of each language. The prerender writes the tokens into these four
+// and no other page, and Fill refuses a file without one, so the list is exact.
+func operatorPages() []string {
+	var pages []string
+	for _, lang := range languages {
+		for _, page := range []string{"imprint", "privacy"} {
+			pages = append(pages, lang+"/"+page+"/index.html")
+		}
+	}
+	return pages
+}
+
+// contentResponsibleFallback is the text of the section "responsible for the content" when the
+// deployment names nobody for it: the operator on one line. A token cannot say "or else", so
+// fillOperator sets it as the value before it fills. contentResponsibleText in
+// web/src/legal/operator.ts renders the same line in the browser, and a test pins both.
+func contentResponsibleFallback(op operator.Operator) string {
+	parts := []string{op.Name, op.Street, op.PostalCode + " " + op.City}
+	if op.Country != "" {
+		parts = append(parts, op.Country)
+	}
+	return strings.Join(parts, ", ")
+}
+
+// fillOperator returns build with op written as text into the four legal pages, so a visitor
+// without JavaScript reads the operator in the HTML. The page carries tokens and no value, so
+// no operator fact is part of the build. Fill refuses a page without a token, which stops the
+// start on a build whose prerender lost them, and every other page stays as it is.
+func fillOperator(op operator.Operator, build fs.FS) (fs.FS, error) {
+	if op.ContentResponsible == "" {
+		op.ContentResponsible = contentResponsibleFallback(op)
+	}
+	return op.Fill(build, operatorPages()...)
+}
+
 // newServer builds govue's frontend server from the build and cfg, and the public handler
 // that adds the VCF download in front of it. It counts page views when Umami is configured.
 func newServer(cfg config.Config, build fs.FS, logger *slog.Logger, umamiHTTP *http.Client) (*frontend.Server, http.Handler, error) {
@@ -139,9 +176,13 @@ func newServer(cfg config.Config, build fs.FS, logger *slog.Logger, umamiHTTP *h
 		logger.Warn("page view counting is on but TRUSTED_PROXIES is empty: behind a proxy no view is counted")
 	}
 
-	// The operator reaches every page through the meta tag the template carries. Nothing of
-	// it lives in the build, so one image serves any operator.
+	// The operator reaches every page through the meta tag the template carries, and the
+	// legal pages carry it as text too. Nothing of it lives in the build, so one image serves
+	// any operator.
 	served, err := injectOperator(cfg.Operator, build)
+	if err == nil {
+		served, err = fillOperator(cfg.Operator, served)
+	}
 	if err != nil {
 		_ = views.Close(context.Background())
 		return nil, nil, err

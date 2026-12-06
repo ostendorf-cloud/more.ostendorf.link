@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import OperatorAddress from './OperatorAddress.vue'
 import OperatorContact from './OperatorContact.vue'
-import { readOperator, STORAGE } from './operator'
+import OptionalLine from './OptionalLine'
+import { fact, resolveOperator, STORAGE } from './operator'
 
 // The controller comes from the deployment, see operator.ts.
-const operator = readOperator()
+const operator = resolveOperator()
 </script>
 
 <template>
@@ -150,9 +151,11 @@ const operator = readOperator()
         <template v-else>
           <OperatorAddress :operator="operator" />
           <OperatorContact :operator="operator" phone-label="Phone:" email-label="Email:" />
-          <p v-if="operator.dataProtection">
-            Contact for data protection questions: {{ operator.dataProtection }}
-          </p>
+          <OptionalLine :source="operator" field="dataProtection"
+            ><p>
+              Contact for data protection questions: {{ fact(operator, 'dataProtection') }}
+            </p></OptionalLine
+          >
         </template>
         <p>
           The controller is the natural or legal person who alone, or jointly with others,

@@ -208,6 +208,186 @@ func TestInjectOperator(t *testing.T) {
 	})
 }
 
+// withoutMeta removes the operator meta tag, so a test finds the operator in the text of the
+// page and not in the data a script reads.
+func withoutMeta(body string) string {
+	return metaContent.ReplaceAllString(body, "")
+}
+
+// TestLegalPagesNameTheOperatorWithoutJavaScript fetches the served imprint and privacy page of
+// both languages as a plain HTTP client, which runs no script, and finds the operator in the
+// text of the page.
+func TestLegalPagesNameTheOperatorWithoutJavaScript(t *testing.T) {
+	h := newTestHandler(t)
+	for _, lang := range []string{"de", "en"} {
+		for _, page := range []string{"imprint", "privacy"} {
+			path := "/" + lang + "/" + page
+			t.Run(path, func(t *testing.T) {
+				body := withoutMeta(get(t, h, path, "").Body.String())
+				for _, want := range []string{
+					"Erika Example", "Example Street 1", "00000 Exampletown", "Exampleland",
+					"+00 000 0000000", "contact@example.org",
+				} {
+					if !strings.Contains(body, want) {
+						t.Errorf("%s lacks %q outside the meta tag", path, want)
+					}
+				}
+				if strings.Contains(body, "__GOVUE_OPERATOR_") {
+					t.Errorf("%s still holds an operator token", path)
+				}
+				if page == "imprint" && !strings.Contains(body, "Max Example") ||
+					page == "privacy" && !strings.Contains(body, "privacy@example.org") {
+					t.Errorf("%s lacks its own operator line", path)
+				}
+				// The fallback line is for a deployment that supplies no data.
+				for _, fallback := range []string{"JavaScript aktiviert", "JavaScript enabled"} {
+					if strings.Contains(body, fallback) {
+						t.Errorf("%s shows the fallback line %q", path, fallback)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestLegalPagesLeaveOutUnsetOptionalLines(t *testing.T) {
+	h := newTestHandlerFor(t, fixtureEnv(map[string]string{
+		"OPERATOR_COUNTRY":             "",
+		"OPERATOR_PHONE":               "",
+		"OPERATOR_REPRESENTATIVE":      "",
+		"OPERATOR_REGISTER":            "",
+		"OPERATOR_VAT_ID":              "",
+		"OPERATOR_CONTENT_RESPONSIBLE": "",
+		"OPERATOR_DATA_PROTECTION":     "",
+	}))
+	for _, tt := range []struct {
+		path string
+		gone []string
+		want []string
+	}{
+		{
+			"/de/imprint",
+			[]string{"Telefon:", "Vertreten durch", "Registereintrag", "Umsatzsteuer-ID", "Exampleland"},
+			// The section of the person responsible for the content names the operator.
+			[]string{"Erika Example", "contact@example.org", "Erika Example, Example Street 1, 00000 Exampletown<"},
+		},
+		{
+			"/en/imprint",
+			[]string{"Phone:", "Represented by", "Register entry", "VAT ID"},
+			[]string{"Erika Example, Example Street 1, 00000 Exampletown<"},
+		},
+		{"/de/privacy", []string{"Telefon:", "Kontakt für Fragen zum Datenschutz"}, []string{"contact@example.org"}},
+		{"/en/privacy", []string{"Phone:", "Contact for data protection questions"}, []string{"contact@example.org"}},
+	} {
+		t.Run(tt.path, func(t *testing.T) {
+			body := withoutMeta(get(t, h, tt.path, "").Body.String())
+			if strings.Contains(body, "__GOVUE_OPERATOR_") {
+				t.Error("page still holds an operator token")
+			}
+			for _, s := range tt.gone {
+				if strings.Contains(body, s) {
+					t.Errorf("page holds %q for an unset value", s)
+				}
+			}
+			for _, s := range tt.want {
+				if !strings.Contains(body, s) {
+					t.Errorf("page lacks %q", s)
+				}
+			}
+		})
+	}
+}
+
+// TestLegalPagesEscapeTheOperatorInText puts markup into the operator and checks that the text
+// of the page holds it as text.
+func TestLegalPagesEscapeTheOperatorInText(t *testing.T) {
+	h := newTestHandlerFor(t, fixtureEnv(map[string]string{
+		"OPERATOR_NAME": `Erika "Ex" <script>alert(1)</script> & Co`,
+	}))
+	for _, path := range []string{"/de/imprint", "/en/privacy"} {
+		t.Run(path, func(t *testing.T) {
+			body := withoutMeta(get(t, h, path, "").Body.String())
+			if strings.Contains(body, "<script>alert(1)") {
+				t.Error("page holds the injected script")
+			}
+			if !strings.Contains(body, "&lt;script&gt;alert(1)&lt;/script&gt; &amp; Co") {
+				t.Error("page lacks the escaped name")
+			}
+		})
+	}
+}
+
+// TestOnlyTheLegalPagesCarryTheOperatorText pins that no other page names the operator in its
+// text, and none shows a raw token.
+func TestOnlyTheLegalPagesCarryTheOperatorText(t *testing.T) {
+	h := newTestHandler(t)
+	for _, lang := range []string{"de", "en"} {
+		for _, page := range []string{"vtech", "dev", "nowhere"} {
+			path := "/" + lang + "/" + page
+			body := get(t, h, path, "").Body.String()
+			if strings.Contains(body, "__GOVUE_OPERATOR_") {
+				t.Errorf("%s holds an operator token", path)
+			}
+		}
+	}
+}
+
+func TestFillOperator(t *testing.T) {
+	op, err := operator.Load(fixtureEnv(nil))
+	if err != nil {
+		t.Fatalf("operator: %v", err)
+	}
+	page := func(body string) fstest.MapFS {
+		files := fstest.MapFS{}
+		for _, name := range operatorPages() {
+			files[name] = &fstest.MapFile{Data: []byte(body)}
+		}
+		files["de/vtech/index.html"] = &fstest.MapFile{Data: []byte("<p>no token</p>")}
+		return files
+	}
+
+	t.Run("fills the four legal pages and leaves the others", func(t *testing.T) {
+		served, err := fillOperator(op, page("<p>__GOVUE_OPERATOR_NAME__</p>"))
+		if err != nil {
+			t.Fatalf("fillOperator: %v", err)
+		}
+		for _, name := range operatorPages() {
+			b, err := fs.ReadFile(served, name)
+			if err != nil || string(b) != "<p>Erika Example</p>" {
+				t.Errorf("%s = %q, %v", name, b, err)
+			}
+		}
+		if b, _ := fs.ReadFile(served, "de/vtech/index.html"); string(b) != "<p>no token</p>" {
+			t.Errorf("a page without tokens changed: %q", b)
+		}
+	})
+
+	t.Run("names the operator for the content when none is set", func(t *testing.T) {
+		op := op
+		op.ContentResponsible = ""
+		served, err := fillOperator(op, page("<p>__GOVUE_OPERATOR_CONTENT_RESPONSIBLE__</p>"))
+		if err != nil {
+			t.Fatalf("fillOperator: %v", err)
+		}
+		b, _ := fs.ReadFile(served, "en/imprint/index.html")
+		if want := "<p>Erika Example, Example Street 1, 00000 Exampletown, Exampleland</p>"; string(b) != want {
+			t.Errorf("got %q, want %q", b, want)
+		}
+	})
+
+	t.Run("refuses a legal page without a token", func(t *testing.T) {
+		if _, err := fillOperator(op, page("<p>no token</p>")); err == nil {
+			t.Error("fillOperator accepted a page without a token")
+		}
+	})
+
+	t.Run("refuses a build without a legal page", func(t *testing.T) {
+		if _, err := fillOperator(op, fstest.MapFS{"index.html": {Data: []byte("x")}}); err == nil {
+			t.Error("fillOperator accepted a build without the legal pages")
+		}
+	})
+}
+
 func TestContactDownloadCarriesTheOperator(t *testing.T) {
 	h := newTestHandler(t)
 	body := get(t, h, "/contact.vcf", "").Body.String()

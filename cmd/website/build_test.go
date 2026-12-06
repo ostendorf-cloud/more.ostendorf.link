@@ -82,10 +82,9 @@ func TestPagesOfTheRealBuild(t *testing.T) {
 		{"/en/vtech", "Event technology"},
 		{"/de/dev", "DevOps"},
 		{"/en/dev", "DevOps"},
-		// The prerendered text has no operator, see TestOperatorIsInjectedInEveryPage. The
-		// served imprint says so until the bundle fills it in.
-		{"/de/imprint", "Die Angaben zum Betreiber"},
-		{"/en/imprint", "details of the operator"},
+		// The operator text of the legal pages is in TestLegalPagesNameTheOperatorWithoutJavaScript.
+		{"/de/imprint", "Redaktionell verantwortlich"},
+		{"/en/imprint", "Editorially responsible"},
 		{"/de/privacy", "Hinweis zur verantwortlichen Stelle"},
 		{"/en/privacy", "Information about the controller"},
 	} {

@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-
-import { addressLines, type Operator } from './operator'
+import OptionalLine from './OptionalLine'
+import { fact, type OperatorSource } from './operator'
 
 // The name and the postal address of the operator, one line each. The country is left out
 // when the deployment sets none.
-const props = defineProps<{ operator: Operator }>()
-
-const lines = computed(() => [props.operator.name, ...addressLines(props.operator)])
+defineProps<{ operator: OperatorSource }>()
 </script>
 
 <template>
   <p>
-    <template v-for="(line, index) in lines" :key="index">
-      <br v-if="index > 0" />{{ line }}
-    </template>
+    {{ fact(operator, 'name') }}<br />{{ fact(operator, 'street') }}<br />{{
+      fact(operator, 'postalCode')
+    }}
+    {{ fact(operator, 'city')
+    }}<OptionalLine :source="operator" field="country"
+      ><br />{{ fact(operator, 'country') }}</OptionalLine
+    >
   </p>
 </template>
