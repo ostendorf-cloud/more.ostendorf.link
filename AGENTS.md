@@ -173,10 +173,12 @@ The group's `constraints.pnpm` equals the pin in `mise.toml`: move both together
 - A test or a `task lint:helm` case that turns a route on sets `config.trustedProxyCidrs`.
 - The NetworkPolicy admits the http port only from `networkPolicy.ingressController` and needs its
   namespace selector while the policy is on. It also denies all egress by itself.
-- The admin port is admitted from `networkPolicy.scraper.from` through the `ostendorf-netpol`
-  library chart's `scraperRule`. The rule is always on while the policy is on, an empty list fails
-  the render, and the default peer is the namespace `monitoring`. `metrics.serviceMonitor.enabled`
-  renders an optional ServiceMonitor for the port `admin`.
+- There is no admin port. The metrics port, default 9090, is on the container port `metrics` and
+  on its own ClusterIP Service `<fullname>-metrics`, which the main Service never carries. It is
+  admitted from `networkPolicy.scraper.from` through the `ostendorf-netpol` library chart's
+  `scraperRule`. The rule is always on while the policy is on, an empty list fails the render, and
+  the default peer is the namespace `monitoring`. `metrics.serviceMonitor.enabled` renders an
+  optional ServiceMonitor that selects the metrics Service and scrapes the port `metrics`.
 
 ## Verify before committing
 
