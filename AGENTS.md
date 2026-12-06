@@ -10,7 +10,8 @@ The global baseline already applies here and is not repeated below. The design i
 
 - `cmd/website` wires the service: config, construction and shutdown. `embed.go` embeds `dist/`,
   the built SPA and the prerendered pages, written by `task web:build` and `task prerender`.
-  `contact.go` builds the VCF contact from the operator. `site.go` writes the operator into every
+  `contact.go` builds the VCF contact from the operator name and phone and the brand's email
+  and website. `site.go` writes the operator into every
   page. `build_test.go` reads the real built output.
 - `internal/server` builds the handler. An outer mux serves `GET /contact.vcf` and passes the
   rest to govue's `frontend` package, which also registers the legal routes and the admin listener.
@@ -66,8 +67,9 @@ title and the VCF file name.
   `task validate:kubeconform` pass `OPERATOR_SET`.
 - `OPERATOR_PHONE` is in international form, because the `wa.me` link is built from its digits.
   Without it the page has no phone and WhatsApp row and the VCF has no TEL line.
-- The `simon@ostendorf.tech` row and the VCF website `https://ostendorf.dev` are the brand's, not
-  operator facts. The dev email row is the operator's email.
+- The `simon@ostendorf.tech` row, the dev email `simon@ostendorf.dev` and the VCF website
+  `https://ostendorf.dev` are the brand's, not operator facts. The dev email row and the VCF
+  email stay fixed with and without an operator. The operator email is for the legal pages only.
 
 ## The theme is generated
 
@@ -100,7 +102,8 @@ the page that was loaded.
   download. They pass `profile` to `AppLayout`, which shows the profile switch in the header.
 - The `event` group is the phone number and WhatsApp, both only while the operator has a phone,
   then Instagram, `ostendorf.tech`, `simon@ostendorf.tech` and Facebook as the last row. The
-  `dev` group is the website, the operator's email, LinkedIn and GitHub, without Facebook and
+  `dev` group is the website, the brand's email `simon@ostendorf.dev`, LinkedIn and GitHub,
+  without Facebook and
   `ostendorf.tech`. `links.test.ts` pins both lists, with and without a phone.
 - The profile switch is `ProfileSwitch.vue`, a slider of two real links in the govue header
   nav slot, styled in `web/src/styles/profile-switch.css`. The click slides the thumb for 180 ms,
