@@ -1,6 +1,8 @@
 suite: Service
 templates:
   - templates/service.yaml
+  - templates/service-metrics.yaml
+  - templates/servicemonitor.yaml
 # The operator values are required, so every suite sets the five of them. operator_test.yaml
 # covers the operator itself.
 set:
@@ -11,24 +13,132 @@ set:
     city: Example City
     email: contact@example.org
 tests:
-  - it: exposes the admin port under the name admin, which the ServiceMonitor scrapes
+  - it: exposes the http port only on the main Service
+    template: templates/service.yaml
     asserts:
-      - contains:
+      - equal:
           path: spec.ports
-          content:
-            port: 8081
-            targetPort: admin
-            protocol: TCP
-            name: admin
+          value:
+            - port: 8080
+              targetPort: http
+              protocol: TCP
+              name: http
 
-  - it: follows service.adminPort
+  - it: keeps the main Service free of the metrics port and the metrics label
+    template: templates/service.yaml
     set:
       service:
-        adminPort: 9000
+        metricsPort: 9000
+    asserts:
+      - notContains:
+          path: spec.ports
+          content:
+            name: metrics
+      - notContains:
+          path: spec.ports
+          content:
+            port: 9000
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: server
+
+  - it: renders a metrics Service with its own name
+    template: templates/service-metrics.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Service
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-more-ostendorf-link-metrics
+      - notExists:
+          path: metadata.namespace
+
+  - it: makes the metrics Service ClusterIP and keeps it there whatever service.type says
+    template: templates/service-metrics.yaml
+    set:
+      service:
+        type: LoadBalancer
     asserts:
       - equal:
-          path: spec.ports[1].port
+          path: spec.type
+          value: ClusterIP
+
+  - it: carries only the metrics port on the metrics Service
+    template: templates/service-metrics.yaml
+    asserts:
+      - equal:
+          path: spec.ports
+          value:
+            - name: metrics
+              port: 9090
+              targetPort: metrics
+              protocol: TCP
+
+  - it: follows service.metricsPort on the metrics Service
+    template: templates/service-metrics.yaml
+    set:
+      service:
+        metricsPort: 9000
+    asserts:
+      - equal:
+          path: spec.ports[0].port
           value: 9000
       - equal:
-          path: spec.ports[1].name
-          value: admin
+          path: spec.ports[0].targetPort
+          value: metrics
+
+  - it: labels the metrics Service with the chart labels and the component metrics
+    template: templates/service-metrics.yaml
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: more-ostendorf-link
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: metrics
+
+  - it: selects the pods of the chart from the metrics Service
+    template: templates/service-metrics.yaml
+    asserts:
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: more-ostendorf-link
+            app.kubernetes.io/instance: RELEASE-NAME
+
+  - it: lets the ServiceMonitor select the metrics Service and not the main Service
+    set:
+      metrics:
+        serviceMonitor:
+          enabled: true
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/component"]
+          value: metrics
+        template: templates/servicemonitor.yaml
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: metrics
+        template: templates/service-metrics.yaml
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: server
+        template: templates/service.yaml
+
+  - it: refuses a service.metricsPort outside the port range
+    template: templates/service-metrics.yaml
+    set:
+      service:
+        metricsPort: 70000
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a service.metricsPort below one
+    template: templates/service-metrics.yaml
+    set:
+      service:
+        metricsPort: 0
+    asserts:
+      - failedTemplate: {}

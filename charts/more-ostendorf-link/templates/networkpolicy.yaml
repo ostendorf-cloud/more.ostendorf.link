@@ -35,11 +35,11 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.service.port }}
-    # The admin port (health, readiness, metrics) from the metrics scraper
+    # The metrics port (health, readiness, metrics) from the metrics scraper
     # only, named by networkPolicy.scraper.from, a raw peer list. The rule
     # comes from the ostendorf-netpol library, which fails the render on an
-    # empty list: it would admit the admin port from every source.
-    - {{- include "ostendorf-netpol.scraperRule" (dict "from" $scraper.from "port" .Values.service.adminPort) | nindent 6 }}
+    # empty list: it would admit the metrics port from every source.
+    - {{- include "ostendorf-netpol.scraperRule" (dict "from" $scraper.from "port" .Values.service.metricsPort) | nindent 6 }}
     {{- if .Values.config.umami.url }}
   egress:
     # Page view counting reports every counted page to Umami from the

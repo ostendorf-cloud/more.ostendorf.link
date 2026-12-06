@@ -49,7 +49,7 @@ tests:
           path: spec.template.spec.containers[0].securityContext.capabilities.drop[0]
           value: ALL
 
-  - it: probes healthz and readyz on the admin port, never the public one
+  - it: probes healthz and readyz on the metrics port, never the public one
     template: templates/deployment.yaml
     asserts:
       - equal:
@@ -57,17 +57,17 @@ tests:
           value: /healthz
       - equal:
           path: spec.template.spec.containers[0].livenessProbe.httpGet.port
-          value: admin
+          value: metrics
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.httpGet.path
           value: /readyz
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.httpGet.port
-          value: admin
+          value: metrics
       - isNull:
           path: spec.template.spec.containers[0].startupProbe
 
-  - it: probes healthz for startup on the admin port when enabled
+  - it: probes healthz for startup on the metrics port when enabled
     template: templates/deployment.yaml
     set:
       startupProbe:
@@ -78,35 +78,41 @@ tests:
           value: /healthz
       - equal:
           path: spec.template.spec.containers[0].startupProbe.httpGet.port
-          value: admin
+          value: metrics
 
-  - it: exposes the public and the admin container port
+  - it: exposes the public and the metrics container port
     template: templates/deployment.yaml
     asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].name
+          value: http
       - equal:
           path: spec.template.spec.containers[0].ports[0].containerPort
           value: 8080
       - equal:
+          path: spec.template.spec.containers[0].ports[1].name
+          value: metrics
+      - equal:
           path: spec.template.spec.containers[0].ports[1].containerPort
-          value: 8081
+          value: 9090
 
   - it: makes the listen addresses follow the service ports
     template: templates/deployment.yaml
     set:
       service:
-        port: 9090
-        adminPort: 9091
+        port: 7000
+        metricsPort: 7001
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: LISTEN_ADDR
-            value: ":9090"
+            value: ":7000"
       - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: ADMIN_ADDR
-            value: ":9091"
+            name: METRICS_ADDR
+            value: ":7001"
 
   - it: always sets resource requests
     template: templates/deployment.yaml
@@ -139,21 +145,18 @@ tests:
           path: spec.template.spec.containers[0].image
           value: ghcr.io/ostendorf-cloud/more.ostendorf.link:0.1.0
 
-  - it: renders a ClusterIP Service with both ports
+  - it: renders a ClusterIP Service with the http port only
     template: templates/service.yaml
     asserts:
       - equal:
           path: spec.type
           value: ClusterIP
+      - lengthEqual:
+          path: spec.ports
+          count: 1
       - equal:
           path: spec.ports[0].port
           value: 8080
-      - equal:
-          path: spec.ports[1].port
-          value: 8081
-      - equal:
-          path: spec.ports[1].targetPort
-          value: admin
 
   - it: creates a ServiceAccount that mounts no token
     template: templates/serviceaccount.yaml

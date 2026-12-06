@@ -63,7 +63,7 @@ tests:
         city: Example City
         email: contact@example.org
     asserts:
-      # The five operator variables, LISTEN_ADDR, ADMIN_ADDR and LOG_LEVEL.
+      # The five operator variables, LISTEN_ADDR, METRICS_ADDR and LOG_LEVEL.
       - lengthEqual:
           path: spec.template.spec.containers[0].env
           count: 8
@@ -94,7 +94,7 @@ tests:
         contentResponsible: Example Editor
         dataProtection: privacy@example.org
     asserts:
-      # The twelve operator variables, LISTEN_ADDR, ADMIN_ADDR and LOG_LEVEL.
+      # The twelve operator variables, LISTEN_ADDR, METRICS_ADDR and LOG_LEVEL.
       - lengthEqual:
           path: spec.template.spec.containers[0].env
           count: 15

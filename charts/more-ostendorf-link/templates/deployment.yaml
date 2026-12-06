@@ -60,8 +60,8 @@ spec:
             - name: http
               containerPort: {{ .Values.service.port }}
               protocol: TCP
-            - name: admin
-              containerPort: {{ .Values.service.adminPort }}
+            - name: metrics
+              containerPort: {{ .Values.service.metricsPort }}
               protocol: TCP
           env:
             {{- /*
@@ -112,8 +112,8 @@ spec:
             {{- end }}
             - name: LISTEN_ADDR
               value: {{ printf ":%d" (int .Values.service.port) | quote }}
-            - name: ADMIN_ADDR
-              value: {{ printf ":%d" (int .Values.service.adminPort) | quote }}
+            - name: METRICS_ADDR
+              value: {{ printf ":%d" (int .Values.service.metricsPort) | quote }}
             {{- with .Values.config.siteUrl }}
             - name: SITE_URL
               value: {{ . | quote }}
@@ -138,7 +138,7 @@ spec:
           startupProbe:
             httpGet:
               path: /healthz
-              port: admin
+              port: metrics
             initialDelaySeconds: {{ .Values.startupProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.startupProbe.periodSeconds }}
             failureThreshold: {{ .Values.startupProbe.failureThreshold }}
@@ -146,14 +146,14 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: admin
+              port: metrics
             initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
             failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
           readinessProbe:
             httpGet:
               path: /readyz
-              port: admin
+              port: metrics
             initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
             failureThreshold: {{ .Values.readinessProbe.failureThreshold }}

@@ -41,8 +41,11 @@ func TestLoad_Defaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
-	if cfg.ListenAddr != config.DefaultListenAddr || cfg.AdminListenAddr != config.DefaultAdminListenAddr {
-		t.Errorf("listeners = %q and %q", cfg.ListenAddr, cfg.AdminListenAddr)
+	if cfg.ListenAddr != config.DefaultListenAddr || cfg.MetricsListenAddr != config.DefaultMetricsListenAddr {
+		t.Errorf("listeners = %q and %q", cfg.ListenAddr, cfg.MetricsListenAddr)
+	}
+	if cfg.MetricsListenAddr != ":9090" {
+		t.Errorf("default metrics listener = %q, want :9090", cfg.MetricsListenAddr)
 	}
 	if cfg.SiteURL.String() != config.DefaultSiteURL {
 		t.Errorf("SiteURL = %v, want %s", cfg.SiteURL, config.DefaultSiteURL)

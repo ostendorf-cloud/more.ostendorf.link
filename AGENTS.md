@@ -14,7 +14,7 @@ The global baseline already applies here and is not repeated below. The design i
   and website. `site.go` writes the operator into every
   page. `build_test.go` reads the real built output.
 - `internal/server` builds the handler. An outer mux serves `GET /contact.vcf` and passes the
-  rest to govue's `frontend` package, which also registers the legal routes and the admin listener.
+  rest to govue's `frontend` package, which also registers the legal routes and the metrics listener.
 - `internal/vcf` encodes a contact as a VCF 3.0 file. `internal/config` loads and validates the
   environment once, aggregated into one error. `internal/embedfs` fails the start when the built
   frontend is missing.
@@ -24,7 +24,7 @@ The global baseline already applies here and is not repeated below. The design i
   `web/src/theme/link.css` is generated.
 - `charts/more-ostendorf-link` is the Helm chart. `Dockerfile` and `docker-compose.yaml` build
   and run the one binary. `scripts/smoke-test-image.sh` starts a built image and asserts the
-  public and the admin listener, and the `docker-build` job runs it.
+  public and the metrics listener, and the `docker-build` job runs it.
 
 ## A build needs the frontend first
 
@@ -173,10 +173,12 @@ The group's `constraints.pnpm` equals the pin in `mise.toml`: move both together
 - A test or a `task lint:helm` case that turns a route on sets `config.trustedProxyCidrs`.
 - The NetworkPolicy admits the http port only from `networkPolicy.ingressController` and needs its
   namespace selector while the policy is on. It also denies all egress by itself.
-- The admin port is admitted from `networkPolicy.scraper.from` through the `ostendorf-netpol`
-  library chart's `scraperRule`. The rule is always on while the policy is on, an empty list fails
-  the render, and the default peer is the namespace `monitoring`. `metrics.serviceMonitor.enabled`
-  renders an optional ServiceMonitor for the port `admin`.
+- There is no admin port. The metrics port, default 9090, is on the container port `metrics` and
+  on its own ClusterIP Service `<fullname>-metrics`, which the main Service never carries. It is
+  admitted from `networkPolicy.scraper.from` through the `ostendorf-netpol` library chart's
+  `scraperRule`. The rule is always on while the policy is on, an empty list fails the render, and
+  the default peer is the namespace `monitoring`. `metrics.serviceMonitor.enabled` renders an
+  optional ServiceMonitor that selects the metrics Service and scrapes the port `metrics`.
 
 ## Verify before committing
 

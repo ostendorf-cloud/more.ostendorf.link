@@ -2,8 +2,9 @@
 A ServiceMonitor for the Prometheus Operator, copied from the reference template of the
 ostendorf-cloud/charts repository (test-charts/ostendorf-netpol/templates/servicemonitor.yaml) and
 renamed to this chart's helpers. It renders nothing while metrics.serviceMonitor.enabled is false.
-It selects this chart's Service by the selector labels and scrapes the Service port named admin,
-path /metrics. The ServiceMonitor CRD is needed only while the switch is on.
+It selects the metrics Service of this chart by the selector labels plus
+app.kubernetes.io/component: metrics, and scrapes the Service port named metrics, path /metrics.
+See service-metrics.yaml. The ServiceMonitor CRD is needed only while the switch is on.
 */}}
 {{- if .Values.metrics.serviceMonitor.enabled }}
 {{- $sm := .Values.metrics.serviceMonitor }}
@@ -19,8 +20,9 @@ spec:
   selector:
     matchLabels:
       {{- include "more-ostendorf-link.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: metrics
   endpoints:
-    - port: admin
+    - port: metrics
       path: /metrics
       {{- with $sm.interval }}
       interval: {{ . | quote }}

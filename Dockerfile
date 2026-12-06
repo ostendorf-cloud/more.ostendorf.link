@@ -61,10 +61,10 @@ FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c
 
 COPY --from=build /out/website /usr/local/bin/website
 
-# The public listener and govue's own admin listener (health, readiness,
+# The public listener and govue's own metrics listener (health, readiness,
 # metrics). See cmd/website/main.go.
 EXPOSE 8080
-EXPOSE 8081
+EXPOSE 9090
 
 # Numeric, not "nonroot:nonroot": the same uid/gid the base image's own
 # nonroot user already resolves to, redundant but kept explicit.

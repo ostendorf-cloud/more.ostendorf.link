@@ -45,10 +45,12 @@ service:
   # Also the container port and the LISTEN_ADDR the chart sets. This is the
   # only port the chart's own Ingress or HTTPRoute ever routes to.
   port: 8080
-  # govue's admin listener: health, readiness and metrics. Also the ADMIN_ADDR
-  # the chart sets. Never routed by this chart's Ingress or HTTPRoute, reached
-  # only from inside the cluster by a probe or a metrics scraper.
-  adminPort: 8081
+  # The metrics listener: health, readiness and metrics. Also the METRICS_ADDR
+  # the chart sets. Never routed by this chart's Ingress or HTTPRoute, and
+  # never on the main Service: it has its own ClusterIP Service, see
+  # templates/service-metrics.yaml. Reached only from inside the cluster by a
+  # probe or a metrics scraper.
+  metricsPort: 9090
 
 # Ingress and httpRoute below are two ways to reach this chart's Service
 # externally, chosen by their own enabled flag. Mutually exclusive: the render
@@ -148,8 +150,8 @@ operator:
   # OPERATOR_DATA_PROTECTION: a data protection contact that differs from email.
   dataProtection: ""
 
-# Scraping of the admin port, see templates/servicemonitor.yaml. The endpoint
-# is fixed: the Service port named admin, path /metrics.
+# Scraping of the metrics port, see templates/servicemonitor.yaml. The endpoint
+# is fixed: the port named metrics of the metrics Service, path /metrics.
 metrics:
   # A ServiceMonitor for the Prometheus Operator. Off by default, because it
   # needs the ServiceMonitor CRD. This chart never ships the CRD.
@@ -180,11 +182,11 @@ networkPolicy:
   ingressController:
     namespaceSelector: {}
     podSelector: {}
-  # Who may reach the admin port (health, readiness, metrics): a raw list of
+  # Who may reach the metrics port (health, readiness, metrics): a raw list of
   # NetworkPolicy peers, each a podSelector, a namespaceSelector, both, or an
   # ipBlock. The rule comes from the ostendorf-netpol library and renders
   # whenever the policy is enabled. An empty list fails the render, as it would
-  # admit the admin port from every source. The default is every pod of the
+  # admit the metrics port from every source. The default is every pod of the
   # namespace monitoring, which is not verified against a running collector:
   # check it against the cluster and override the list where it differs. Helm
   # replaces a list as a whole, so an override does not add to the default.

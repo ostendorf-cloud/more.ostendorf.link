@@ -31,11 +31,11 @@
     "securityContext": { "type": "object" },
     "service": {
       "type": "object",
-      "required": ["type", "port", "adminPort"],
+      "required": ["type", "port", "metricsPort"],
       "properties": {
         "type": { "type": "string" },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "adminPort": { "type": "integer", "minimum": 1, "maximum": 65535 }
+        "metricsPort": { "type": "integer", "minimum": 1, "maximum": 65535 }
       }
     },
     "ingress": {
@@ -142,11 +142,11 @@
     },
     "metrics": {
       "type": "object",
-      "description": "Scraping of the admin port.",
+      "description": "Scraping of the metrics port.",
       "properties": {
         "serviceMonitor": {
           "type": "object",
-          "description": "A ServiceMonitor for the port admin and the path /metrics. Off by default.",
+          "description": "A ServiceMonitor for the port metrics of the metrics Service and the path /metrics. Off by default.",
           "properties": {
             "enabled": { "type": "boolean" },
             "interval": {
@@ -189,7 +189,7 @@
           "properties": {
             "from": {
               "type": "array",
-              "description": "NetworkPolicy peers that may reach the admin port. An empty list fails the render.",
+              "description": "NetworkPolicy peers that may reach the metrics port. An empty list fails the render.",
               "items": { "type": "object" }
             }
           }

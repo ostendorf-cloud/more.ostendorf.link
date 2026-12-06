@@ -40,9 +40,9 @@ are true.
 | `podAnnotations`, `podLabels` | Extra pod metadata | `{}` |
 | `podSecurityContext` | Non-root, uid and gid 65532, `RuntimeDefault` seccomp | see `values.yaml` |
 | `securityContext` | Read-only root filesystem, no privilege escalation, drop all capabilities | see `values.yaml` |
-| `service.type` | Service type | `ClusterIP` |
+| `service.type` | Type of the main Service. The metrics Service is always `ClusterIP` | `ClusterIP` |
 | `service.port` | Public port, also `LISTEN_ADDR` | `8080` |
-| `service.adminPort` | Admin port for health, readiness and metrics, also `ADMIN_ADDR`, never routed | `8081` |
+| `service.metricsPort` | Metrics port for health, readiness and metrics, also `METRICS_ADDR`, never routed | `9090` |
 | `ingress.enabled` | Render an `Ingress` | `false` |
 | `ingress.className`, `ingress.annotations`, `ingress.hosts`, `ingress.tls` | Ingress settings | host `more.ostendorf.link` |
 | `httpRoute.enabled` | Render an `HTTPRoute` | `false` |
@@ -66,14 +66,14 @@ are true.
 | `operator.dataProtection` | `OPERATOR_DATA_PROTECTION`: a data protection contact that differs from `email`. Left out when empty | `""` |
 | `networkPolicy.enabled` | Render a `NetworkPolicy` | `false` |
 | `networkPolicy.ingressController` | Namespace and pods allowed to reach the public port, the namespace selector is required when enabled | `{}` |
-| `networkPolicy.scraper.from` | Peers that may reach the admin port, a raw NetworkPolicy peer list, an empty list fails the render | every pod of the namespace `monitoring` |
-| `metrics.serviceMonitor.enabled` | Render a `ServiceMonitor` for the port `admin` and the path `/metrics` | `false` |
+| `networkPolicy.scraper.from` | Peers that may reach the metrics port, a raw NetworkPolicy peer list, an empty list fails the render | every pod of the namespace `monitoring` |
+| `metrics.serviceMonitor.enabled` | Render a `ServiceMonitor` for the port `metrics` and the path `/metrics` | `false` |
 | `metrics.serviceMonitor.interval` | Scrape interval such as `30s`, empty leaves the field out | `""` |
 | `metrics.serviceMonitor.labels` | Extra labels on the `ServiceMonitor`, for example the label the Prometheus selects by | `{}` |
 | `networkPolicy.dns` | DNS egress destination, used only while counting is on | kube-dns in `kube-system` |
 | `networkPolicy.umami` | Egress to Umami, required when counting is on and the policy is enabled | port `443` |
 | `resources` | Requests and limits, no CPU limit | see `values.yaml` |
-| `startupProbe`, `livenessProbe`, `readinessProbe` | Probes against the admin port | see `values.yaml` |
+| `startupProbe`, `livenessProbe`, `readinessProbe` | Probes against the metrics port | see `values.yaml` |
 | `nodeSelector`, `tolerations`, `affinity` | Scheduling | empty |
 
 `values.schema.json` rejects a misconfiguration early.
@@ -128,12 +128,16 @@ is then required.
 
 ## Metrics
 
-- The Service names the admin port `admin`. The application serves `/metrics` there.
-- `metrics.serviceMonitor.enabled` renders a `ServiceMonitor` that selects this chart's Service and
-  scrapes the port `admin`, path `/metrics`. It is off by default.
+- There is no admin port. The metrics port has its own Service, `<fullname>-metrics`. It is always
+  `ClusterIP`, not configurable, and carries only the port `metrics` from `service.metricsPort`,
+  with the label `app.kubernetes.io/component: metrics`. The application serves `/metrics`,
+  `/healthz` and `/readyz` there.
+- The main Service carries the port `http` only and never the component label.
+- `metrics.serviceMonitor.enabled` renders a `ServiceMonitor` that selects the metrics Service by
+  its labels and scrapes the port `metrics`, path `/metrics`. It is off by default.
 - `metrics.serviceMonitor.labels` adds labels on top of the chart's labels. A key that both set
   takes the value from `labels`.
-- The `NetworkPolicy` admits the admin port from `networkPolicy.scraper.from` only. The chart
+- The `NetworkPolicy` admits the metrics port from `networkPolicy.scraper.from` only. The chart
   takes the rule from the `ostendorf-netpol` library chart, which it depends on for that helper
   alone.
 - The default peer is every pod of the namespace `monitoring`. That namespace is not verified
@@ -141,6 +145,14 @@ is then required.
 - An empty `networkPolicy.scraper.from` fails the render.
 
 ## Upgrade notes
+
+- The admin port is gone, the chart has a metrics port instead. `service.adminPort` (default
+  `8081`) is renamed to `service.metricsPort` with the new default `9090`. Rename the key in your
+  values. The main Service no longer carries the second port. The container port, the probes and
+  the `ServiceMonitor` use the name `metrics`, and the scraper rule of the `NetworkPolicy` admits
+  the port from `service.metricsPort`. A new Service `<fullname>-metrics` of type `ClusterIP`
+  carries it, so point any scrape configuration that used the main Service at the new one.
+  `ostendorf-netpol` moves from 0.2.0 to 0.4.0, which admits the metrics port, default 9090.
 
 - The `operator` values are new and required. An upgrade without `operator.name`, `street`,
   `postalCode`, `city` and `email` fails the render, so set them before you upgrade.
@@ -162,7 +174,7 @@ is then required.
               app.kubernetes.io/name: alloy
   ```
 
-- The admin rule now renders whenever `networkPolicy.enabled` is true, from the default peer
+- The scraper rule now renders whenever `networkPolicy.enabled` is true, from the default peer
   unless overridden. Before, no rule existed while `networkPolicy.metrics` was empty. The list
   cannot be empty to switch the rule off, because the render fails.
 - Neither Umami value is a secret, so the chart has no `Secret`.
