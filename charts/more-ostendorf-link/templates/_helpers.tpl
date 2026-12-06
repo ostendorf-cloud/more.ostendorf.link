@@ -31,15 +31,22 @@ Create chart name and version as used by the chart label.
 {{- end -}}
 
 {{/*
-Common labels.
+Common labels without a component. The metrics Service adds its own component.
 */}}
-{{- define "more-ostendorf-link.labels" -}}
+{{- define "more-ostendorf-link.baseLabels" -}}
 helm.sh/chart: {{ include "more-ostendorf-link.chart" . }}
 {{ include "more-ostendorf-link.selectorLabels" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-app.kubernetes.io/component: server
 app.kubernetes.io/part-of: {{ include "more-ostendorf-link.name" . }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+
+{{/*
+Common labels, with the component server.
+*/}}
+{{- define "more-ostendorf-link.labels" -}}
+{{ include "more-ostendorf-link.baseLabels" . }}
+app.kubernetes.io/component: server
 {{- end -}}
 
 {{/*
