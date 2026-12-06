@@ -56,7 +56,7 @@ are true.
 | `operator.street` | Required. `OPERATOR_STREET` | `""` |
 | `operator.postalCode` | Required. `OPERATOR_POSTAL_CODE`. Quote it, or use `--set-string`, so a leading zero survives | `""` |
 | `operator.city` | Required. `OPERATOR_CITY` | `""` |
-| `operator.email` | Required. `OPERATOR_EMAIL`: the contact address of the imprint, the contact card and the development profile | `""` |
+| `operator.email` | Required. `OPERATOR_EMAIL`: the contact address of the imprint and the privacy page only | `""` |
 | `operator.country` | `OPERATOR_COUNTRY`. Left out of the page when empty | `""` |
 | `operator.phone` | `OPERATOR_PHONE`, in international form such as `+49 30 0000000`. Left out when empty, and then the page has no phone and WhatsApp link and the contact card no phone | `""` |
 | `operator.representative` | `OPERATOR_REPRESENTATIVE`: who represents the operator. Left out when empty | `""` |
