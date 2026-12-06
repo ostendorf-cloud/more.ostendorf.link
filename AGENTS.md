@@ -41,6 +41,20 @@ title and the VCF file name.
 - govue's `operator.Load` reads the `OPERATOR_*` variables in `internal/config`. `site.go` writes
   the result into a meta tag of every page, `web/src/legal/operator.ts` reads it back. The legal
   pages, the profile links and the VCF share that one operator.
+- The four legal pages also name the operator in their HTML, without JavaScript. The prerender
+  has no `document`, so `resolveOperator()` returns `'tokens'` and the legal text writes govue's
+  `__GOVUE_OPERATOR_<NAME>__` tokens as text. An optional part sits in `OptionalLine`, between
+  the begin and end token of its field. `fillOperator` in `site.go` calls `Operator.Fill` on
+  exactly those four files at start, after `injectOperator`. `Fill` refuses a page without a
+  token, so the list in `operatorPages()` must equal the pages the prerender writes tokens into.
+- A token is text only, never in an attribute, a script or a style. So the email and phone
+  links of `OperatorContact.vue` exist in the browser only, the prerendered page shows plain
+  text. The section "responsible for the content" has no "or else" in a token, so
+  `fillOperator` sets `contentResponsibleFallback` as the value when none is set, and
+  `contentResponsibleText` in `operator.ts` builds the same line. Change both together.
+- The browser never hydrates, `main.ts` uses `createApp`, so it replaces the filled HTML with
+  the same text rendered from the meta tag. The fallback line shows only where neither the
+  tokens nor the tag exist, such as the Vite dev server.
 - Required: `OPERATOR_NAME`, `_STREET`, `_POSTAL_CODE`, `_CITY` and `_EMAIL`. Optional: `_COUNTRY`,
   `_PHONE`, `_REPRESENTATIVE`, `_REGISTER`, `_VAT_ID`, `_CONTENT_RESPONSIBLE` and
   `_DATA_PROTECTION`. An empty optional value leaves its line out.

@@ -1,22 +1,32 @@
 <script setup lang="ts">
-import { phoneHref, type Operator } from './operator'
+import { computed } from 'vue'
 
-// The phone number and the email address of the operator as links. The phone line is left out
-// when the deployment sets no number. The labels come from the text of the language.
-defineProps<{ operator: Operator; phoneLabel: string; emailLabel: string }>()
+import OptionalLine from './OptionalLine'
+import { fact, phoneHref, type OperatorSource } from './operator'
+
+// The phone number and the email address of the operator. The phone line is left out when the
+// deployment sets no number. The labels come from the text of the language. The browser renders
+// links. The prerender renders the plain text, because a token is only ever text and a mailto:
+// or tel: link is an attribute, so a visitor without JavaScript reads the address and no link.
+const props = defineProps<{ operator: OperatorSource; phoneLabel: string; emailLabel: string }>()
+
+const values = computed(() => (props.operator === 'tokens' ? undefined : props.operator))
+const phone = computed(() => (values.value?.phone ? phoneHref(values.value.phone) : undefined))
+const email = computed(() => (values.value ? `mailto:${values.value.email}` : undefined))
 </script>
 
 <template>
   <p>
-    <template v-if="operator.phone">
+    <OptionalLine :source="operator" field="phone">
       {{ phoneLabel }}
-      <a class="text-accent-text hover:underline" :href="phoneHref(operator.phone)">{{
-        operator.phone
-      }}</a><br />
-    </template>
+      <a v-if="phone" class="text-accent-text hover:underline" :href="phone">{{
+        fact(operator, 'phone')
+      }}</a><template v-else>{{ fact(operator, 'phone') }}</template
+      ><br />
+    </OptionalLine>
     {{ emailLabel }}
-    <a class="text-accent-text hover:underline" :href="`mailto:${operator.email}`">{{
-      operator.email
-    }}</a>
+    <a v-if="email" class="text-accent-text hover:underline" :href="email">{{
+      fact(operator, 'email')
+    }}</a><template v-else>{{ fact(operator, 'email') }}</template>
   </p>
 </template>

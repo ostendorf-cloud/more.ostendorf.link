@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   clearOperatorMeta,
@@ -7,7 +7,16 @@ import {
   setOperatorMeta,
 } from '@/test/operatorFixture'
 
-import { addressLines, phoneHref, readOperator, whatsAppHref } from './operator'
+import {
+  contentResponsibleText,
+  fact,
+  lineEnd,
+  lineStart,
+  phoneHref,
+  readOperator,
+  resolveOperator,
+  whatsAppHref,
+} from './operator'
 
 afterEach(clearOperatorMeta)
 
@@ -85,17 +94,61 @@ describe('readOperator', () => {
   })
 })
 
-describe('addressLines', () => {
-  it('lists the street and the postal code with the city', () => {
-    expect(addressLines(MINIMAL_OPERATOR)).toEqual(['Example Street 1', '00000 Exampletown'])
+describe('resolveOperator', () => {
+  it('returns the operator of the meta tag', () => {
+    setOperatorMeta(FIXTURE_OPERATOR)
+    expect(resolveOperator()).toEqual(FIXTURE_OPERATOR)
   })
 
-  it('adds the country when one is set', () => {
-    expect(addressLines(FIXTURE_OPERATOR)).toEqual([
-      'Example Street 1',
-      '00000 Exampletown',
-      'Exampleland',
-    ])
+  it('returns nothing in a browser without the data, so the text shows its fallback line', () => {
+    expect(resolveOperator()).toBeUndefined()
+  })
+
+  it('returns the tokens where there is no document, as in the prerender', () => {
+    vi.stubGlobal('document', undefined)
+    try {
+      expect(resolveOperator()).toBe('tokens')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('fact', () => {
+  it('names the token govue fills, in upper snake case', () => {
+    expect(fact('tokens', 'name')).toBe('__GOVUE_OPERATOR_NAME__')
+    expect(fact('tokens', 'postalCode')).toBe('__GOVUE_OPERATOR_POSTAL_CODE__')
+    expect(fact('tokens', 'vatId')).toBe('__GOVUE_OPERATOR_VAT_ID__')
+    expect(fact('tokens', 'dataProtection')).toBe('__GOVUE_OPERATOR_DATA_PROTECTION__')
+  })
+
+  it('returns the value, or nothing for an optional field that is not set', () => {
+    expect(fact(FIXTURE_OPERATOR, 'city')).toBe('Exampletown')
+    expect(fact(MINIMAL_OPERATOR, 'phone')).toBe('')
+  })
+
+  it('names the line tokens of an optional field', () => {
+    expect(lineStart('vatId')).toBe('__GOVUE_OPERATOR_BEGIN_VAT_ID__')
+    expect(lineEnd('vatId')).toBe('__GOVUE_OPERATOR_END_VAT_ID__')
+  })
+})
+
+describe('contentResponsibleText', () => {
+  it('returns the person named for it', () => {
+    expect(contentResponsibleText(FIXTURE_OPERATOR)).toBe(FIXTURE_OPERATOR.contentResponsible)
+  })
+
+  it('falls back to the operator on one line', () => {
+    expect(contentResponsibleText(MINIMAL_OPERATOR)).toBe(
+      'Erika Example, Example Street 1, 00000 Exampletown',
+    )
+    expect(contentResponsibleText({ ...MINIMAL_OPERATOR, country: 'Exampleland' })).toBe(
+      'Erika Example, Example Street 1, 00000 Exampletown, Exampleland',
+    )
+  })
+
+  it('names the token of the field for the prerender', () => {
+    expect(contentResponsibleText('tokens')).toBe('__GOVUE_OPERATOR_CONTENT_RESPONSIBLE__')
   })
 })
 
