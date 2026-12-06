@@ -38,6 +38,8 @@ type Config struct {
 	ClientIP *clientip.Resolver
 	// RateLimit is applied to the download. Nil applies none.
 	RateLimit *middleware.RateLimit
+	// OnDownload is called after a served GET of the contact card. Nil counts nothing.
+	OnDownload func()
 }
 
 // Handler returns the public handler: VCFPath answers from cfg.VCF behind the same kind of
@@ -53,7 +55,7 @@ func Handler(cfg Config) (http.Handler, error) {
 	accessLog := middleware.AccessLog{ClientIP: cfg.ClientIP}
 
 	// The mux sets r.Pattern before the chain runs, so the access log names the route.
-	download := middleware.Chain(route(cfg.VCF),
+	download := middleware.Chain(route(counted(cfg.VCF, cfg.OnDownload)),
 		middleware.Recover(cfg.Logger),
 		middleware.RequestID(cfg.Logger),
 		cfg.Security.Middleware,
