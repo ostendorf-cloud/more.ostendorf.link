@@ -179,6 +179,8 @@ func newServer(cfg config.Config, build fs.FS, logger *slog.Logger, umamiHTTP *h
 		Security:  security,
 		ClientIP:  resolver,
 		RateLimit: rateLimit,
+		// The counter lands in the registry behind the metrics port's /metrics.
+		OnDownload: server.NewDownloadCounter(s.Registry()),
 	})
 	if err != nil {
 		_ = s.Close(context.Background())
