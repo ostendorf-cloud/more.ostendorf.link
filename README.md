@@ -60,7 +60,7 @@ have no default: the server refuses to start without them.
 | `OPERATOR_VAT_ID` | VAT ID | empty |
 | `OPERATOR_CONTENT_RESPONSIBLE` | Person responsible for the content | empty |
 | `OPERATOR_DATA_PROTECTION` | Data protection contact, when it differs from the email | empty |
-| `LISTEN_ADDR` | Address of the public listener | `:8080` |
+| `ADDR` | Address of the public listener | `:8080` |
 | `METRICS_ADDR` | Address of the metrics listener | `:9090` |
 | `SITE_URL` | Public origin for canonical links, `robots.txt` and the sitemap | `https://more.ostendorf.link` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |

@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      LISTEN_ADDR: ":8080"
+      ADDR: ":8080"
       METRICS_ADDR: ":9090"
       LOG_LEVEL: "debug"
       # The container serves plain HTTP behind no proxy here.

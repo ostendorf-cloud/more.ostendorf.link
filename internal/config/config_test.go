@@ -58,6 +58,31 @@ func TestLoad_Defaults(t *testing.T) {
 	}
 }
 
+func TestLoad_ListenAddresses(t *testing.T) {
+	t.Parallel()
+
+	cfg, err := config.Load(env(map[string]string{
+		"ADDR":         ":7000",
+		"METRICS_ADDR": ":7001",
+		// The old name is no alias: it must change nothing.
+		"LISTEN_ADDR": ":7002",
+	}))
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.ListenAddr != ":7000" || cfg.MetricsListenAddr != ":7001" {
+		t.Errorf("listeners = %q and %q, want :7000 and :7001", cfg.ListenAddr, cfg.MetricsListenAddr)
+	}
+
+	cfg, err = config.Load(env(map[string]string{"LISTEN_ADDR": ":7002"}))
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.ListenAddr != config.DefaultListenAddr {
+		t.Errorf("ListenAddr = %q, want the default: LISTEN_ADDR is no longer read", cfg.ListenAddr)
+	}
+}
+
 func TestLoad_Umami(t *testing.T) {
 	t.Parallel()
 
