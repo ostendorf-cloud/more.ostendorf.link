@@ -26,9 +26,9 @@ func (fakeFrontend) Handler() http.Handler {
 		_, _ = io.WriteString(w, "page "+r.URL.Path)
 	})
 }
-func (fakeFrontend) AdminHandler() http.Handler  { return http.NotFoundHandler() }
-func (fakeFrontend) Health() *health.Registry    { return health.New() }
-func (fakeFrontend) Close(context.Context) error { return nil }
+func (fakeFrontend) MetricsHandler() http.Handler { return http.NotFoundHandler() }
+func (fakeFrontend) Health() *health.Registry     { return health.New() }
+func (fakeFrontend) Close(context.Context) error  { return nil }
 
 func card(t *testing.T) []byte {
 	t.Helper()

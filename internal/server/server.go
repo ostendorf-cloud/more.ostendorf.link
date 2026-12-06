@@ -22,7 +22,7 @@ const VCFPath = "/contact.vcf"
 // Frontend is the part of govue's frontend.Server this package uses.
 type Frontend interface {
 	Handler() http.Handler
-	AdminHandler() http.Handler
+	MetricsHandler() http.Handler
 	Health() *health.Registry
 	Close(ctx context.Context) error
 }
@@ -66,21 +66,21 @@ func Handler(cfg Config) (http.Handler, error) {
 	return mux, nil
 }
 
-// Run serves handler on addr and the frontend's admin handler on adminAddr until ctx is
+// Run serves handler on addr and the frontend's metrics handler on metricsAddr until ctx is
 // cancelled. It fails readiness before the drain delay and sends the queued page views
 // once both listeners stopped, as frontend.Server.Run does.
-func Run(ctx context.Context, f Frontend, handler http.Handler, logger *slog.Logger, addr, adminAddr string) error {
-	if adminAddr == "" {
-		return errors.New("server: the admin address is required, the probes and the metrics live there")
+func Run(ctx context.Context, f Frontend, handler http.Handler, logger *slog.Logger, addr, metricsAddr string) error {
+	if metricsAddr == "" {
+		return errors.New("server: the metrics address is required, the probes and the metrics live there")
 	}
-	err := httpserver.RunAdmin(ctx, httpserver.Config{
+	err := httpserver.RunMetrics(ctx, httpserver.Config{
 		Addr:           addr,
 		Handler:        handler,
 		Logger:         logger,
 		BeforeShutdown: f.Health().Drain,
-	}, httpserver.AdminConfig{
-		Addr:    adminAddr,
-		Handler: f.AdminHandler(),
+	}, httpserver.MetricsConfig{
+		Addr:    metricsAddr,
+		Handler: f.MetricsHandler(),
 	})
 	closeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), frontend.AnalyticsCloseTimeout)
 	defer cancel()
