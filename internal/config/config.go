@@ -72,7 +72,7 @@ func Load(getenv func(string) string) (Config, error) {
 	loader := envconf.New(getenv)
 
 	cfg := Config{
-		ListenAddr:        loader.String("LISTEN_ADDR", DefaultListenAddr),
+		ListenAddr:        loader.String("ADDR", DefaultListenAddr),
 		MetricsListenAddr: loader.String("METRICS_ADDR", DefaultMetricsListenAddr),
 		SiteURL:           loader.URL("SITE_URL", DefaultSiteURL),
 		RateLimitBurst:    loader.Int("RATE_LIMIT_BURST", DefaultRateLimitBurst, 1, 100_000),

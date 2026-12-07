@@ -69,9 +69,9 @@ tasks:
       - shellcheck scripts/*.sh
       - shfmt --diff --indent 2 --case-indent scripts/*.sh
 
-  # The chart depends on the ostendorf-netpol library chart, which helm lint,
-  # template and unittest read from charts/. The version in Chart.yaml is
-  # exact. Without a Chart.lock, a build behaves like helm dependency update.
+  # The chart depends on the ostendorf-govue and ostendorf-netpol library charts,
+  # which helm lint, template and unittest read from charts/. The versions in
+  # Chart.yaml are exact. Without a Chart.lock, a build behaves like helm dependency update.
   helm:deps:
     desc: Fetch the chart dependency into charts/more-ostendorf-link/charts
     internal: true
@@ -83,10 +83,10 @@ tasks:
     desc: Helm chart lint
     deps: [helm:deps]
     vars:
-      INGRESS_SET1: config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
+      INGRESS_SET1: trustedProxies=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
       INGRESS_SET2: ingress.hosts[0].host=more.ostendorf.link
       INGRESS_SET3: ingress.hosts[0].paths[0].path=/,ingress.hosts[0].paths[0].pathType=Prefix
-      HTTPROUTE_SET1: config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
+      HTTPROUTE_SET1: trustedProxies=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
     cmds:
       - >-
@@ -110,10 +110,10 @@ tasks:
     desc: Schema validation of the rendered Helm chart
     deps: [helm:deps]
     vars:
-      INGRESS_SET1: config.trustedProxyCidrs=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
+      INGRESS_SET1: trustedProxies=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx
       INGRESS_SET2: ingress.hosts[0].host=more.ostendorf.link
       INGRESS_SET3: ingress.hosts[0].paths[0].path=/,ingress.hosts[0].paths[0].pathType=Prefix
-      HTTPROUTE_SET1: config.trustedProxyCidrs=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
+      HTTPROUTE_SET1: trustedProxies=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=more.ostendorf.link
       HTTPROUTE_SET2: httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system
       # --set splits a key at every dot, and the backslash escape does not survive the
       # Task shell, so the label key kubernetes.io/metadata.name would become a nested

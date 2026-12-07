@@ -34,23 +34,24 @@ are true.
 | `image.tag` | Image tag, empty means the chart's `appVersion` | `""` |
 | `image.pullPolicy` | Pull policy | `IfNotPresent` |
 | `imagePullSecrets` | Pull secrets | `[]` |
-| `nameOverride`, `fullnameOverride` | Name overrides | `""` |
 | `serviceAccount.create` | Create a service account, no RBAC is created | `true` |
 | `serviceAccount.annotations`, `serviceAccount.name` | Annotations and name | `{}`, `""` |
 | `podAnnotations`, `podLabels` | Extra pod metadata | `{}` |
 | `podSecurityContext` | Non-root, uid and gid 65532, `RuntimeDefault` seccomp | see `values.yaml` |
 | `securityContext` | Read-only root filesystem, no privilege escalation, drop all capabilities | see `values.yaml` |
-| `service.type` | Type of the main Service. The metrics Service is always `ClusterIP` | `ClusterIP` |
-| `service.port` | Public port, also `LISTEN_ADDR` | `8080` |
+| `terminationGracePeriodSeconds` | Grace period, at least 23 so the 22 s shutdown of govue fits | `30` |
+| `service.port` | Public port, also `ADDR`. Both Services are always `ClusterIP` | `8080` |
 | `service.metricsPort` | Metrics port for health, readiness and metrics, also `METRICS_ADDR`, never routed | `9090` |
+| `probes.liveness`, `probes.readiness` | Timing of the two probes. The path and the port are fixed | see `values.yaml` |
 | `ingress.enabled` | Render an `Ingress` | `false` |
 | `ingress.className`, `ingress.annotations`, `ingress.hosts`, `ingress.tls` | Ingress settings | host `more.ostendorf.link` |
 | `httpRoute.enabled` | Render an `HTTPRoute` | `false` |
 | `httpRoute.hostnames`, `httpRoute.annotations` | Route settings | `[]`, `{}` |
 | `httpRoute.parentRefs.name`, `.namespace`, `.sectionName` | The `Gateway`, name and namespace are required when enabled | `""` |
 | `config.siteUrl` | `SITE_URL`, empty keeps the application default | `""` |
-| `config.logLevel` | `LOG_LEVEL` | `info` |
-| `config.trustedProxyCidrs` | `TRUSTED_PROXIES`, required while `ingress.enabled` or `httpRoute.enabled` is true | `""` |
+| `logLevel` | `LOG_LEVEL` | `info` |
+| `trustedProxies` | `TRUSTED_PROXIES`, required while `ingress.enabled` or `httpRoute.enabled` is true | `""` |
+| `operatorPages` | Always `true`. The library sets `OPERATOR_PAGES` and fails the render without the five required operator values. The application ignores the variable | `true` |
 | `config.umami.url`, `config.umami.websiteId` | Server side counting, both or neither | `""` |
 | `operator.name` | Required. `OPERATOR_NAME`: the name in the imprint and the privacy page | `""` |
 | `operator.street` | Required. `OPERATOR_STREET` | `""` |
@@ -70,10 +71,10 @@ are true.
 | `metrics.serviceMonitor.enabled` | Render a `ServiceMonitor` for the port `metrics` and the path `/metrics` | `false` |
 | `metrics.serviceMonitor.interval` | Scrape interval such as `30s`, empty leaves the field out | `""` |
 | `metrics.serviceMonitor.labels` | Extra labels on the `ServiceMonitor`, for example the label the Prometheus selects by | `{}` |
-| `networkPolicy.dns` | DNS egress destination, used only while counting is on | kube-dns in `kube-system` |
+| `networkPolicy.dns.to` | Peers where DNS runs, allowed only while counting is on, an empty list fails the render | kube-dns in `kube-system` |
 | `networkPolicy.umami` | Egress to Umami, required when counting is on and the policy is enabled | port `443` |
 | `resources` | Requests and limits, no CPU limit | see `values.yaml` |
-| `startupProbe`, `livenessProbe`, `readinessProbe` | Probes against the metrics port | see `values.yaml` |
+| `startupProbe` | Optional startup probe against `/healthz` on the metrics port | disabled |
 | `nodeSelector`, `tolerations`, `affinity` | Scheduling | empty |
 
 `values.schema.json` rejects a misconfiguration early.
@@ -87,8 +88,9 @@ secrets, and sit in the Deployment manifest. The chart carries no default, becau
 would end up on a public legal page.
 
 - `operator.name`, `street`, `postalCode`, `city` and `email` are required. The render fails
-  with a message that names the missing value when one is empty or holds only blanks. The message
-  never prints a value.
+  with a message that lists the missing values when one is empty or holds only blanks. The
+  `ostendorf-govue` library raises it through `operatorPages`, and the message never prints a
+  value.
 - The application refuses to start when a required value is missing or when a value is a
   placeholder such as `TODO` or `[City]`, when `email` is no address, or when a value is longer
   than 300 characters or holds a control character. The pod then ends in a restart loop, and its
@@ -112,7 +114,7 @@ helm install more-ostendorf-link oci://ghcr.io/ostendorf-cloud/charts/more-osten
 
 ## Trusted proxies
 
-- `config.trustedProxyCidrs` lists the pods of the ingress controller or the Gateway, comma
+- `trustedProxies` lists the pods of the ingress controller or the Gateway, comma
   separated. It does not list the whole pod range of the cluster.
 - A range wider than the controller pods makes every pod in it a trusted source of
   `X-Forwarded-For`. Name the narrowest range that holds the controller pods.
@@ -122,9 +124,10 @@ helm install more-ostendorf-link oci://ghcr.io/ostendorf-cloud/charts/more-osten
   controller. The namespace selector is required while the policy is on, an empty pod selector
   admits every pod of that namespace.
 
-The `NetworkPolicy` denies all egress by default: the page reaches nothing. Only while
-`config.umami.url` is set does it allow DNS and the Umami destination, and `networkPolicy.umami`
-is then required.
+The `NetworkPolicy` denies all egress while `config.umami.url` is empty. Only while it is set does
+the policy allow DNS to `networkPolicy.dns.to` and the Umami destination, and
+`networkPolicy.umami` is then required. The `ostendorf-netpol` library always adds the DNS rule,
+so the chart removes the egress list again while counting is off.
 
 ## Metrics
 
@@ -132,7 +135,9 @@ is then required.
   `ClusterIP`, not configurable, and carries only the port `metrics` from `service.metricsPort`,
   with the label `app.kubernetes.io/component: metrics`. The application serves `/metrics`,
   `/healthz` and `/readyz` there.
-- The main Service carries the port `http` only and never the component label.
+- The main Service carries the port `http` only and no component label.
+- Both Services, the container ports, the probes, the pod and container security contexts and the
+  shared environment variables come from the `ostendorf-govue` library chart.
 - `metrics.serviceMonitor.enabled` renders a `ServiceMonitor` that selects the metrics Service by
   its labels and scrapes the port `metrics`, path `/metrics`. It is off by default.
 - `metrics.serviceMonitor.labels` adds labels on top of the chart's labels. A key that both set
@@ -145,6 +150,23 @@ is then required.
 - An empty `networkPolicy.scraper.from` fails the render.
 
 ## Upgrade notes
+
+- The chart adopts the `ostendorf-govue` 0.1.0 library chart. The changes in values:
+  - `LISTEN_ADDR` is renamed to `ADDR` in the application, with no alias. The chart sets it from
+    `service.port`, so only a hand written environment needs the new name.
+  - `config.trustedProxyCidrs` moves to `trustedProxies`, and `config.logLevel` to `logLevel`.
+  - `nameOverride`, `fullnameOverride`, `service.type`, `livenessProbe` and `readinessProbe` are
+    gone. The names are `<release>-<chart>`, both Services are `ClusterIP`, and the probe timing
+    moves to `probes.liveness` and `probes.readiness`.
+  - The label `app.kubernetes.io/part-of` and the label `app.kubernetes.io/component: server` of
+    the main Service are gone. The Deployment selector keeps its two labels, so an upgrade needs
+    no recreate of the Deployment.
+  - The library names every object `<release>-<chart>`, even when the release name holds the
+    chart name. Check `helm template` against the old names before an upgrade, since a changed
+    name replaces the object.
+  - The pod always carries a `terminationGracePeriodSeconds` of 30.
+  - `networkPolicy.dns` takes `to`, a peer list, instead of two selectors.
+  - `ostendorf-netpol` stays at 0.4.0.
 
 - The admin port is gone, the chart has a metrics port instead. `service.adminPort` (default
   `8081`) is renamed to `service.metricsPort` with the new default `9090`. Rename the key in your

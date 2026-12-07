@@ -15,8 +15,6 @@
       }
     },
     "imagePullSecrets": { "type": "array" },
-    "nameOverride": { "type": "string" },
-    "fullnameOverride": { "type": "string" },
     "serviceAccount": {
       "type": "object",
       "properties": {
@@ -27,16 +25,80 @@
     },
     "podAnnotations": { "type": "object" },
     "podLabels": { "type": "object" },
-    "podSecurityContext": { "type": "object" },
-    "securityContext": { "type": "object" },
+    "terminationGracePeriodSeconds": {
+      "type": "integer",
+      "description": "Grace period of the pod. govue shuts down within 22 s, so keep it above that. Default 30.",
+      "minimum": 23
+    },
+    "podSecurityContext": {
+      "type": "object",
+      "description": "The pod level security context, rendered as it is.",
+      "properties": {
+        "runAsNonRoot": { "type": "boolean" },
+        "runAsUser": { "type": "integer", "minimum": 0 },
+        "runAsGroup": { "type": "integer", "minimum": 0 },
+        "fsGroup": { "type": "integer", "minimum": 0 },
+        "seccompProfile": { "type": "object" }
+      }
+    },
+    "securityContext": {
+      "type": "object",
+      "description": "The container level security context, rendered as it is.",
+      "properties": {
+        "runAsNonRoot": { "type": "boolean" },
+        "readOnlyRootFilesystem": { "type": "boolean" },
+        "allowPrivilegeEscalation": { "type": "boolean" },
+        "capabilities": { "type": "object" },
+        "seccompProfile": { "type": "object" }
+      }
+    },
     "service": {
       "type": "object",
-      "required": ["type", "port", "metricsPort"],
+      "required": ["port", "metricsPort"],
+      "description": "The listeners. Both Services are ClusterIP, the library writes the type.",
       "properties": {
-        "type": { "type": "string" },
-        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "metricsPort": { "type": "integer", "minimum": 1, "maximum": 65535 }
+        "port": {
+          "type": "integer",
+          "description": "The main listener, the ADDR of the app. Default 8080.",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "metricsPort": {
+          "type": "integer",
+          "description": "The metrics listener, named metrics. Default 9090.",
+          "minimum": 1,
+          "maximum": 65535
+        }
       }
+    },
+    "probes": {
+      "type": "object",
+      "description": "Extra fields of the liveness and the readiness probe. The path and the port are fixed.",
+      "properties": {
+        "liveness": {
+          "type": "object",
+          "properties": {
+            "initialDelaySeconds": { "type": "integer", "minimum": 0 },
+            "periodSeconds": { "type": "integer", "minimum": 1 },
+            "timeoutSeconds": { "type": "integer", "minimum": 1 },
+            "successThreshold": { "type": "integer", "minimum": 1 },
+            "failureThreshold": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "readiness": {
+          "type": "object",
+          "properties": {
+            "initialDelaySeconds": { "type": "integer", "minimum": 0 },
+            "periodSeconds": { "type": "integer", "minimum": 1 },
+            "timeoutSeconds": { "type": "integer", "minimum": 1 },
+            "successThreshold": { "type": "integer", "minimum": 1 },
+            "failureThreshold": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     },
     "ingress": {
       "type": "object",
@@ -73,6 +135,20 @@
         }
       }
     },
+    "logLevel": {
+      "type": "string",
+      "enum": ["", "debug", "info", "warn", "error"],
+      "description": "Log level (LOG_LEVEL). Empty renders info."
+    },
+    "trustedProxies": {
+      "type": "string",
+      "not": { "pattern": "/0+([^0-9]|$)" },
+      "description": "Comma separated CIDRs of the proxies in front of the service (TRUSTED_PROXIES). Empty trusts no X-Forwarded-For header, and a template fail guard requires a value while ingress or httpRoute is enabled. A range with the prefix length 0 is refused: list the controller pods, not the whole pod range."
+    },
+    "operatorPages": {
+      "const": true,
+      "description": "Always true: the library then fails the render without the five required operator values. The application ignores OPERATOR_PAGES, which the library sets."
+    },
     "config": {
       "type": "object",
       "properties": {
@@ -80,16 +156,6 @@
           "type": "string",
           "pattern": "^(https?://[^/?#@\\s]+)?$",
           "description": "Public origin of canonical links and the sitemap (SITE_URL). Empty keeps the application default."
-        },
-        "logLevel": {
-          "type": "string",
-          "enum": ["", "debug", "info", "warn", "error"],
-          "description": "Log level (LOG_LEVEL)."
-        },
-        "trustedProxyCidrs": {
-          "type": "string",
-          "not": { "pattern": "/0+([^0-9]|$)" },
-          "description": "Comma separated CIDRs of the proxies in front of the service (TRUSTED_PROXIES). Empty trusts no X-Forwarded-For header, and a template fail guard requires a value while ingress or httpRoute is enabled. A range with the prefix length 0 is refused: list the controller pods, not the whole pod range."
         },
         "umami": {
           "type": "object",
@@ -197,9 +263,13 @@
         "dns": {
           "type": "object",
           "properties": {
-            "namespaceSelector": { "type": ["object", "null"] },
-            "podSelector": { "type": ["object", "null"] }
-          }
+            "to": {
+              "type": "array",
+              "description": "NetworkPolicy peers where DNS runs. An empty list fails the render.",
+              "items": { "type": "object" }
+            }
+          },
+          "additionalProperties": false
         },
         "umami": {
           "type": "object",
@@ -210,12 +280,11 @@
             "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
           }
         }
-      }
+      },
+      "additionalProperties": false
     },
     "resources": { "type": "object" },
     "startupProbe": { "type": "object" },
-    "livenessProbe": { "type": "object" },
-    "readinessProbe": { "type": "object" },
     "nodeSelector": { "type": "object" },
     "tolerations": { "type": "array" },
     "affinity": { "type": "object" }
