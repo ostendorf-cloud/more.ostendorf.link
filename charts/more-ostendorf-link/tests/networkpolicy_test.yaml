@@ -26,8 +26,8 @@ tests:
       - equal:
           path: spec.policyTypes
           value:
-            - Ingress
             - Egress
+            - Ingress
 
   - it: renders nothing when disabled
     set:
@@ -143,22 +143,62 @@ tests:
             peers. Move the selectors there, for example from: [{namespaceSelector: {matchLabels:
             {kubernetes.io/metadata.name: monitoring}}}].
 
-  - it: renders no egress rule by default, so the Egress policy type denies all egress
+  - it: renders the DNS rule as the only egress rule by default, so the Egress policy type denies the rest
     asserts:
-      - notExists:
+      - lengthEqual:
           path: spec.egress
+          count: 1
+      - equal:
+          path: spec.egress[0].ports
+          value:
+            - protocol: UDP
+              port: 53
+            - protocol: TCP
+              port: 53
       - contains:
           path: spec.policyTypes
           content: Egress
 
-  - it: renders no egress at all while counting is off, whatever networkPolicy.umami holds
+  - it: renders no egress beyond DNS while counting is off, whatever networkPolicy.umami holds
     set:
       networkPolicy:
         umami:
           cidr: 203.0.113.10/32
     asserts:
-      - notExists:
+      - lengthEqual:
           path: spec.egress
+          count: 1
+
+  - it: appends networkPolicy.extraIngress and networkPolicy.extraEgress
+    set:
+      networkPolicy:
+        extraIngress:
+          - from:
+              - ipBlock:
+                  cidr: 192.0.2.0/24
+            ports:
+              - protocol: TCP
+                port: 8080
+        extraEgress:
+          - to:
+              - ipBlock:
+                  cidr: 198.51.100.0/24
+            ports:
+              - protocol: TCP
+                port: 443
+    asserts:
+      - lengthEqual:
+          path: spec.ingress
+          count: 3
+      - equal:
+          path: spec.ingress[2].from[0].ipBlock.cidr
+          value: 192.0.2.0/24
+      - lengthEqual:
+          path: spec.egress
+          count: 2
+      - equal:
+          path: spec.egress[1].to[0].ipBlock.cidr
+          value: 198.51.100.0/24
 
   - it: allows DNS egress scoped to kube-dns first, when counting is on
     set:
@@ -187,61 +227,39 @@ tests:
           path: spec.egress[0].to[0].podSelector.matchLabels["k8s-app"]
           value: kube-dns
 
-  - it: replaces the default DNS pod label when the override nulls it
+  - it: replaces the default DNS peers with networkPolicy.dns.to
     set:
-      config:
-        umami:
-          url: https://umami.example.test
-          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
       networkPolicy:
-        umami:
-          cidr: 203.0.113.10/32
         dns:
-          podSelector:
-            k8s-app: null
-            app: custom-coredns
+          to:
+            - podSelector:
+                matchLabels:
+                  app: custom-coredns
     asserts:
       - equal:
-          path: spec.egress[0].to[0].podSelector.matchLabels["app"]
-          value: custom-coredns
-      - notExists:
-          path: spec.egress[0].to[0].podSelector.matchLabels["k8s-app"]
+          path: spec.egress[0].to
+          value:
+            - podSelector:
+                matchLabels:
+                  app: custom-coredns
 
-  - it: replaces the default DNS namespace key when the override nulls it
+  - it: fails the render when networkPolicy.dns.to is empty, since no peer would stop every lookup
     set:
-      config:
-        umami:
-          url: https://umami.example.test
-          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
       networkPolicy:
-        umami:
-          cidr: 203.0.113.10/32
+        dns:
+          to: []
+    asserts:
+      - failedTemplate:
+          errorPattern: networkPolicy.dns.to must name where DNS runs
+
+  - it: refuses the removed networkPolicy.dns selector keys
+    set:
+      networkPolicy:
         dns:
           namespaceSelector:
-            kubernetes.io/metadata.name: null
             team: platform
     asserts:
-      - equal:
-          path: spec.egress[0].to[0].namespaceSelector.matchLabels["team"]
-          value: platform
-      - notExists:
-          path: spec.egress[0].to[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
-
-  - it: falls back to a port only DNS rule when both selectors are null
-    set:
-      config:
-        umami:
-          url: https://umami.example.test
-          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
-      networkPolicy:
-        umami:
-          cidr: 203.0.113.10/32
-        dns:
-          namespaceSelector: null
-          podSelector: null
-    asserts:
-      - isNull:
-          path: spec.egress[0].to
+      - failedTemplate: {}
 
   - it: adds an egress rule to a Umami outside the cluster when counting is on
     set:

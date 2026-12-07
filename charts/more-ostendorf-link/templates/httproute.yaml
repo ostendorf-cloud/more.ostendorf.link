@@ -12,9 +12,9 @@ which always renders: see that file for why it is not duplicated here.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: {{ include "more-ostendorf-link.fullname" . }}
+  name: {{ include "ostendorf-govue.fullname" . }}
   labels:
-    {{- include "more-ostendorf-link.labels" . | nindent 4 }}
+    {{- include "ostendorf-govue.labels" . | nindent 4 }}
   {{- with .Values.httpRoute.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
@@ -32,6 +32,6 @@ spec:
   {{- end }}
   rules:
     - backendRefs:
-        - name: {{ include "more-ostendorf-link.fullname" . }}
+        - name: {{ include "ostendorf-govue.fullname" . }}
           port: {{ .Values.service.port }}
 {{- end -}}

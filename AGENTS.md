@@ -62,9 +62,9 @@ title and the VCF file name.
 - The server refuses to start without a required value or with a placeholder such as `TODO`. The
   error names the variable and the rule, never the value. A local run needs them too, see
   `.env.example`.
-- The chart `operator` block has the same names. A `required` guard in `templates/deployment.yaml`
-  fails the render without one of the five. Every test suite sets them, and `task lint:helm` and
-  `task validate:kubeconform` pass `OPERATOR_SET`.
+- The chart `operator` block has the same names. The `ostendorf-govue` library fails the
+  render without one of the five, through `operatorPages`. Every test suite sets them, and
+  `task lint:helm` and `task validate:kubeconform` pass `OPERATOR_SET`.
 - `OPERATOR_PHONE` is in international form, because the `wa.me` link is built from its digits.
   Without it the page has no phone and WhatsApp row and the VCF has no TEL line.
 - The `simon@ostendorf.tech` row, the dev email `simon@ostendorf.dev` and the VCF website
@@ -164,15 +164,25 @@ not legal advice. There is no terms page, so `/terms` and `/agb` answer 404, and
 `govue`, with a regex manager for the `&path:/web` specifier that Renovate's npm manager skips.
 The group's `constraints.pnpm` equals the pin in `mise.toml`: move both together.
 
-## The chart validates the trusted proxy value
+## The chart builds on two library charts
 
-- `config.trustedProxyCidrs` lists the controller or Gateway pods, not the whole pod range. The
-  guard in `templates/deployment.yaml` fails the render while `ingress.enabled` or
-  `httpRoute.enabled` is true and the value is empty.
+- `ostendorf-govue` provides the names and labels, the container ports, both Services, the
+  probes, the shared env (`ADDR`, `METRICS_ADDR`, `LOG_LEVEL`, `TRUSTED_PROXIES`, `OPERATOR_*`) and
+  the security contexts. It reads top level values, so `service`, `probes`, `logLevel`,
+  `trustedProxies`, `operator`, `operatorPages`, `podSecurityContext` and `securityContext` are
+  copied from the library's value blocks. Move them with a library bump. The chart appends
+  `SITE_URL` and `UMAMI_*` to the env list.
+- `operatorPages` stays `true` and the schema pins it. The library then fails the render without
+  the five required operator values. The app ignores `OPERATOR_PAGES`.
+- `trustedProxies` lists the controller or Gateway pods, not the whole pod range. The guard in
+  `templates/deployment.yaml` fails the render while `ingress.enabled` or `httpRoute.enabled` is
+  true and the value is empty.
 - `values.schema.json` refuses a prefix length 0. `tests/trusted_proxies_test.yaml` pins both.
-- A test or a `task lint:helm` case that turns a route on sets `config.trustedProxyCidrs`.
-- The NetworkPolicy admits the http port only from `networkPolicy.ingressController` and needs its
-  namespace selector while the policy is on. It also denies all egress by itself.
+- A test or a `task lint:helm` case that turns a route on sets `trustedProxies`.
+- `ostendorf-netpol` builds the NetworkPolicy. The http port is admitted only from
+  `networkPolicy.ingressController`, which needs its namespace selector while the policy is on.
+  The library always adds the DNS egress from `networkPolicy.dns.to`, and the chart adds Umami
+  egress only while `config.umami.url` is set. Everything else is denied.
 - There is no admin port. The metrics port, default 9090, is on the container port `metrics` and
   on its own ClusterIP Service `<fullname>-metrics`, which the main Service never carries. It is
   admitted from `networkPolicy.scraper.from` through the `ostendorf-netpol` library chart's

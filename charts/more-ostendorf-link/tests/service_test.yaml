@@ -38,9 +38,8 @@ tests:
           path: spec.ports
           content:
             port: 9000
-      - equal:
+      - notExists:
           path: metadata.labels["app.kubernetes.io/component"]
-          value: server
 
   - it: renders a metrics Service with its own name
     template: templates/service-metrics.yaml
@@ -122,9 +121,8 @@ tests:
           path: metadata.labels["app.kubernetes.io/component"]
           value: metrics
         template: templates/service-metrics.yaml
-      - equal:
+      - notExists:
           path: metadata.labels["app.kubernetes.io/component"]
-          value: server
         template: templates/service.yaml
 
   - it: refuses a service.metricsPort outside the port range

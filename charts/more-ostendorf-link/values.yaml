@@ -1,6 +1,12 @@
 # Default values for more-ostendorf-link.
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
+#
+# The blocks service, probes, metrics, logLevel, trustedProxies, operatorPages, operator,
+# terminationGracePeriodSeconds, podSecurityContext and securityContext are the values contract of
+# the ostendorf-govue library chart, copied from its service, metrics, env and pod values files.
+# The library helpers read them at the top level. Names and labels follow the library: the full
+# name is <release>-<chart>, and nameOverride and fullnameOverride do not exist.
 
 replicaCount: 1
 
@@ -12,9 +18,6 @@ image:
 
 imagePullSecrets: []
 
-nameOverride: ""
-fullnameOverride: ""
-
 serviceAccount:
   # No RBAC is created: this application makes no Kubernetes API calls of its own.
   create: true
@@ -24,7 +27,11 @@ serviceAccount:
 podAnnotations: {}
 podLabels: {}
 
-# Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532.
+# govue shuts down within 22 s (2 s drain, 20 s timeout), so the grace period must stay above that.
+terminationGracePeriodSeconds: 30
+
+# Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532. The library renders it
+# as it is, and a map you set replaces this one as a whole.
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
@@ -33,24 +40,43 @@ podSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
+# The container level security context, rendered as it is.
 securityContext:
+  runAsNonRoot: true
   readOnlyRootFilesystem: true
   allowPrivilegeEscalation: false
   capabilities:
     drop:
       - ALL
+  seccompProfile:
+    type: RuntimeDefault
 
+# Both Services are ClusterIP. The library writes the type, no value changes it.
 service:
-  type: ClusterIP
-  # Also the container port and the LISTEN_ADDR the chart sets. This is the
-  # only port the chart's own Ingress or HTTPRoute ever routes to.
+  # The public listener, the ADDR the chart sets and the container port http. This is the only
+  # port the chart's own Ingress or HTTPRoute ever routes to.
   port: 8080
-  # The metrics listener: health, readiness and metrics. Also the METRICS_ADDR
-  # the chart sets. Never routed by this chart's Ingress or HTTPRoute, and
-  # never on the main Service: it has its own ClusterIP Service, see
-  # templates/service-metrics.yaml. Reached only from inside the cluster by a
-  # probe or a metrics scraper.
+  # The metrics listener: health, readiness and metrics. Also the METRICS_ADDR the chart sets and
+  # the container port metrics. Never routed by this chart's Ingress or HTTPRoute, and never on the
+  # main Service: it has its own ClusterIP Service <fullname>-metrics, see
+  # templates/service-metrics.yaml. Reached only from inside the cluster by a probe or a metrics
+  # scraper.
   metricsPort: 9090
+
+# The liveness and readiness probe. govue serves /healthz and /readyz on the metrics listener, so
+# both use the container port metrics. The path and the port are fixed by the library. The other
+# keys are passed on as they are.
+probes:
+  liveness:
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 1
+    failureThreshold: 3
+  readiness:
+    initialDelaySeconds: 0
+    periodSeconds: 5
+    timeoutSeconds: 1
+    failureThreshold: 3
 
 # Ingress and httpRoute below are two ways to reach this chart's Service
 # externally, chosen by their own enabled flag. Mutually exclusive: the render
@@ -88,21 +114,23 @@ httpRoute:
     # Optional: the listener to attach to, when the Gateway exposes more than one.
     sectionName: ""
 
-# Application settings, rendered as environment variables only when set.
+# LOG_LEVEL: debug, info, warn or error.
+logLevel: "info"
+
+# TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of this
+# service, whose X-Forwarded-For header is believed. Required while
+# ingress.enabled or httpRoute.enabled is true, the render fails without it:
+# with no value page view counting sees only the proxy and counts nothing.
+# List the address range of the controller or Gateway pods, not the whole pod
+# range of the cluster. The schema refuses a range with the prefix length 0.
+# Empty trusts no header.
+trustedProxies: ""
+
+# Application settings of this chart, rendered as environment variables only when set.
 config:
   # SITE_URL: the public origin of canonical links and the sitemap. Empty
   # keeps the application's own default, https://more.ostendorf.link.
   siteUrl: ""
-  # LOG_LEVEL: debug, info, warn or error.
-  logLevel: "info"
-  # TRUSTED_PROXIES: comma separated CIDRs of the proxies in front of this
-  # service, whose X-Forwarded-For header is believed. Required while
-  # ingress.enabled or httpRoute.enabled is true, the render fails without it:
-  # with no value page view counting sees only the proxy and counts nothing.
-  # List the address range of the controller or Gateway pods, not the whole pod
-  # range of the cluster. The schema refuses a range with the prefix length 0.
-  # Empty trusts no header.
-  trustedProxyCidrs: ""
   # Server side page view counting through Umami. Neither value is a secret:
   # the URL carries no credentials and the website id is a public identifier.
   # Counting is off unless both are set, setting only one fails the start.
@@ -112,6 +140,12 @@ config:
     url: ""
     # UMAMI_WEBSITE_ID: the website's UUID in Umami.
     websiteId: ""
+
+# True always, and the schema refuses false. In the library it makes the five required operator
+# values below mandatory: the render fails when one is empty. The library also sets
+# OPERATOR_PAGES=true. The application ignores that variable, which is expected: it always
+# renders the legal pages and always requires the operator.
+operatorPages: true
 
 # The operator of the site, named in the imprint and the privacy page and used
 # for the contact links and the contact card. Rendered as the OPERATOR_*
@@ -170,8 +204,9 @@ metrics:
 # cluster. Set it to true together with that selector: the policy then admits
 # the http port from that controller only. The object does nothing
 # on a cluster whose CNI does not enforce NetworkPolicy, with no error either way.
-# Egress is denied entirely by default. Only while config.umami.url is set does
-# the policy allow DNS (networkPolicy.dns) and Umami (networkPolicy.umami).
+# Egress is denied except DNS (networkPolicy.dns.to), which the ostendorf-netpol
+# library always adds. Only while config.umami.url is set does the policy also
+# allow Umami (networkPolicy.umami).
 networkPolicy:
   enabled: false
   # Who may reach the http port. namespaceSelector is required when enabled (a
@@ -196,16 +231,19 @@ networkPolicy:
       - namespaceSelector:
           matchLabels:
             kubernetes.io/metadata.name: monitoring
-  # DNS egress destination, kube-dns by default. It renders only while
-  # config.umami.url is set, as the Umami host is the only name to resolve.
-  # Helm merges a map override key by key: an override under another key is
-  # added next to the default, so null the default key to replace it. Null both
-  # selectors, not {}, for a rule scoped by port only.
+  # Where DNS lookups go, port 53 over UDP and TCP: a raw list of NetworkPolicy
+  # peers. The default is CoreDNS as most distributions label it. Override it
+  # where the cluster resolves differently, for example a node local DNS cache.
+  # Helm replaces a list as a whole. An empty list fails the render. This
+  # replaces the namespaceSelector and podSelector keys of earlier versions.
   dns:
-    namespaceSelector:
-      kubernetes.io/metadata.name: kube-system
-    podSelector:
-      k8s-app: kube-dns
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
   # Egress to Umami, required (a cidr, a namespaceSelector or a podSelector)
   # when enabled and config.umami.url is set, ignored otherwise. cidr is for a
   # Umami outside the cluster, the selectors for one inside it. port is the
@@ -216,6 +254,10 @@ networkPolicy:
     namespaceSelector: {}
     podSelector: {}
     port: 443
+  # Further rules in NetworkPolicy rule syntax, appended as they are. Any
+  # extraIngress rule makes Ingress a policy type, which this chart already is.
+  extraIngress: []
+  extraEgress: []
 
 resources:
   requests:
@@ -227,6 +269,7 @@ resources:
     # safety net against a genuine leak.
     memory: 96Mi
 
+# The one probe the library has no helper for, so it stays in the chart.
 startupProbe:
   # Disabled by default: startup only loads the embedded frontend, which is
   # not expected to be slow enough to need one.
@@ -234,16 +277,6 @@ startupProbe:
   initialDelaySeconds: 0
   periodSeconds: 5
   failureThreshold: 30
-
-livenessProbe:
-  initialDelaySeconds: 5
-  periodSeconds: 10
-  failureThreshold: 3
-
-readinessProbe:
-  initialDelaySeconds: 5
-  periodSeconds: 10
-  failureThreshold: 3
 
 nodeSelector: {}
 tolerations: []

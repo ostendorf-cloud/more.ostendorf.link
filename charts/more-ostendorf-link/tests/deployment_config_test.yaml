@@ -11,11 +11,63 @@ set:
     city: Example City
     email: contact@example.org
 tests:
-  - it: renders only the operator, the listen addresses and the log level by default, so counting is off
+  - it: renders only the shared env by default, so counting is off
     asserts:
+      # ADDR, METRICS_ADDR, LOG_LEVEL, OPERATOR_PAGES and the five operator variables.
       - lengthEqual:
           path: spec.template.spec.containers[0].env
-          count: 8
+          count: 9
+
+  - it: renders the shared env of the library first and the env of the app after it
+    set:
+      trustedProxies: 10.0.0.0/8
+      config:
+        siteUrl: https://links.example.test
+        umami:
+          url: https://umami.example.test
+          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
+    asserts:
+      # The order is pinned by index. Indexes 5 to 9 are the five operator variables.
+      - equal:
+          path: spec.template.spec.containers[0].env[0].name
+          value: ADDR
+      - equal:
+          path: spec.template.spec.containers[0].env[1].name
+          value: METRICS_ADDR
+      - equal:
+          path: spec.template.spec.containers[0].env[2].name
+          value: LOG_LEVEL
+      - equal:
+          path: spec.template.spec.containers[0].env[3].name
+          value: TRUSTED_PROXIES
+      - equal:
+          path: spec.template.spec.containers[0].env[4].name
+          value: OPERATOR_PAGES
+      - equal:
+          path: spec.template.spec.containers[0].env[10].name
+          value: SITE_URL
+      - equal:
+          path: spec.template.spec.containers[0].env[11].name
+          value: UMAMI_URL
+      - equal:
+          path: spec.template.spec.containers[0].env[12].name
+          value: UMAMI_WEBSITE_ID
+
+  - it: sets the log level
+    set:
+      logLevel: debug
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LOG_LEVEL
+            value: debug
+
+  - it: refuses an unknown log level
+    set:
+      logLevel: loud
+    asserts:
+      - failedTemplate: {}
 
   - it: renders the site url when set
     set:
@@ -48,8 +100,7 @@ tests:
 
   - it: renders the trusted proxy list when set
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8,192.168.1.10
+      trustedProxies: 10.0.0.0/8,192.168.1.10
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env

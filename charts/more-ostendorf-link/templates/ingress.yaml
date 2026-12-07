@@ -6,9 +6,9 @@ which always renders: see that file for why it is not duplicated here.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "more-ostendorf-link.fullname" . }}
+  name: {{ include "ostendorf-govue.fullname" . }}
   labels:
-    {{- include "more-ostendorf-link.labels" . | nindent 4 }}
+    {{- include "ostendorf-govue.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
@@ -31,7 +31,7 @@ spec:
             pathType: {{ .pathType }}
             backend:
               service:
-                name: {{ include "more-ostendorf-link.fullname" $ }}
+                name: {{ include "ostendorf-govue.fullname" $ }}
                 port:
                   number: {{ $.Values.service.port }}
           {{- end }}

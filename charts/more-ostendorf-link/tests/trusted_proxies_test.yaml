@@ -20,16 +20,16 @@ tests:
       - isKind:
           of: Deployment
 
-  - it: fails when the Ingress is enabled without config.trustedProxyCidrs
+  - it: fails when the Ingress is enabled without trustedProxies
     template: templates/deployment.yaml
     set:
       ingress:
         enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+          errorPattern: trustedProxies must be set when ingress.enabled or httpRoute.enabled is true
 
-  - it: fails when the HTTPRoute is enabled without config.trustedProxyCidrs
+  - it: fails when the HTTPRoute is enabled without trustedProxies
     template: templates/deployment.yaml
     set:
       httpRoute:
@@ -39,13 +39,12 @@ tests:
           namespace: gateway-system
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+          errorPattern: trustedProxies must be set when ingress.enabled or httpRoute.enabled is true
 
-  - it: fails when a route is enabled and config.trustedProxyCidrs holds only blanks
+  - it: fails when a route is enabled and trustedProxies holds only blanks
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: "  "
+      trustedProxies: "  "
       httpRoute:
         enabled: true
         parentRefs:
@@ -53,13 +52,12 @@ tests:
           namespace: gateway-system
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs must be set when ingress.enabled or httpRoute.enabled is true
+          errorPattern: trustedProxies must be set when ingress.enabled or httpRoute.enabled is true
 
   - it: renders the Ingress with a trusted proxy range
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
+      trustedProxies: 10.0.0.0/8
       ingress:
         enabled: true
     asserts:
@@ -72,8 +70,7 @@ tests:
   - it: renders the HTTPRoute with a trusted proxy range
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8,192.168.1.10
+      trustedProxies: 10.0.0.0/8,192.168.1.10
       httpRoute:
         enabled: true
         parentRefs:
@@ -89,8 +86,7 @@ tests:
   - it: accepts a range whose prefix length only contains a zero
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/16,10.20.0.0/10,2001:db8::/32
+      trustedProxies: 10.0.0.0/16,10.20.0.0/10,2001:db8::/32
     asserts:
       - isKind:
           of: Deployment
@@ -98,73 +94,65 @@ tests:
   - it: refuses the IPv4 range with the prefix length 0
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: 0.0.0.0/0
+      trustedProxies: 0.0.0.0/0
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs
+          errorPattern: trustedProxies
 
   - it: refuses the IPv6 range with the prefix length 0
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: "::/0"
+      trustedProxies: "::/0"
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs
+          errorPattern: trustedProxies
 
   - it: refuses a prefix length 0 at the end of a list
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8,0.0.0.0/0
+      trustedProxies: 10.0.0.0/8,0.0.0.0/0
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs
+          errorPattern: trustedProxies
 
   - it: refuses a prefix length 0 at the start of a list
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: 0.0.0.0/0,10.0.0.0/8
+      trustedProxies: 0.0.0.0/0,10.0.0.0/8
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs
+          errorPattern: trustedProxies
 
   - it: refuses a prefix length 0 after a space in a list
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8, 0.0.0.0/0
+      trustedProxies: 10.0.0.0/8, 0.0.0.0/0
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs
+          errorPattern: trustedProxies
 
   # The application trims every entry with strings.TrimSpace, which also strips a vertical
   # tab and Unicode spaces. The schema rule treats any non digit after the zeros as the end.
   - it: refuses a prefix length 0 followed by a no break space
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: "0.0.0.0/0 "
+      trustedProxies: "0.0.0.0/0 "
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs
+          errorPattern: trustedProxies
 
   - it: refuses a prefix length 0 followed by a vertical tab
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: "::/0\v"
+      trustedProxies: "::/0\v"
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs
+          errorPattern: trustedProxies
 
   - it: accepts a list with the prefix lengths 20 and 8 and a single address
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: "10.0.0.0/20,fd00::/8,10.1.2.3"
+      trustedProxies: "10.0.0.0/20,fd00::/8,10.1.2.3"
     asserts:
       - isKind:
           of: Deployment
@@ -172,8 +160,7 @@ tests:
   - it: accepts a list with the prefix lengths 10 and 80 and single addresses
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: "10.0.0.0/8, 100.64.0.0/10, fd00::/80, ::1/128, 10.42.1.10"
+      trustedProxies: "10.0.0.0/8, 100.64.0.0/10, fd00::/80, ::1/128, 10.42.1.10"
     asserts:
       - isKind:
           of: Deployment
@@ -181,17 +168,15 @@ tests:
   - it: refuses a prefix length written with leading zeros
     template: templates/deployment.yaml
     set:
-      config:
-        trustedProxyCidrs: 0.0.0.0/00
+      trustedProxies: 0.0.0.0/00
     asserts:
       - failedTemplate:
-          errorPattern: config.trustedProxyCidrs
+          errorPattern: trustedProxies
 
   - it: fails the NetworkPolicy while a route is on and no controller namespace is named
     template: templates/networkpolicy.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
+      trustedProxies: 10.0.0.0/8
       ingress:
         enabled: true
       networkPolicy:
@@ -203,8 +188,7 @@ tests:
   - it: fails the NetworkPolicy while an HTTPRoute is on and only a pod selector is named
     template: templates/networkpolicy.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
+      trustedProxies: 10.0.0.0/8
       httpRoute:
         enabled: true
         parentRefs:
@@ -222,8 +206,7 @@ tests:
   - it: admits the public port from the named controller only while a route is on
     template: templates/networkpolicy.yaml
     set:
-      config:
-        trustedProxyCidrs: 10.0.0.0/8
+      trustedProxies: 10.0.0.0/8
       ingress:
         enabled: true
       networkPolicy:
