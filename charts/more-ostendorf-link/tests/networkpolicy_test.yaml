@@ -283,3 +283,23 @@ tests:
           websiteId: 0a1b2c3d-0000-4000-8000-000000000001
     asserts:
       - failedTemplate: {}
+
+  - it: fails the render on networkPolicy.extraIngress, which the library would append unchecked
+    set:
+      networkPolicy:
+        extraIngress:
+          - from:
+              - ipBlock:
+                  cidr: 203.0.113.0/24
+    asserts:
+      - failedTemplate: {}
+
+  - it: fails the render on networkPolicy.extraEgress, which the library would append unchecked
+    set:
+      networkPolicy:
+        extraEgress:
+          - to:
+              - ipBlock:
+                  cidr: 203.0.113.0/24
+    asserts:
+      - failedTemplate: {}
