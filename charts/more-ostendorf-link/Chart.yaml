@@ -18,5 +18,5 @@ keywords:
 # A library chart: it renders no object. The chart uses its scraperRule helper only.
 dependencies:
   - name: ostendorf-netpol
-    version: 0.4.0
+    version: 0.5.0
     repository: oci://ghcr.io/ostendorf-cloud/charts
