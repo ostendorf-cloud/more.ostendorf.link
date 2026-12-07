@@ -31,7 +31,8 @@ podLabels: {}
 terminationGracePeriodSeconds: 30
 
 # Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532. The library renders it
-# as it is, and a map you set replaces this one as a whole.
+# as it is. Helm merges a map you set into this one key by key, so set a key to
+# null to drop it.
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
@@ -204,9 +205,8 @@ metrics:
 # cluster. Set it to true together with that selector: the policy then admits
 # the http port from that controller only. The object does nothing
 # on a cluster whose CNI does not enforce NetworkPolicy, with no error either way.
-# Egress is denied except DNS (networkPolicy.dns.to), which the ostendorf-netpol
-# library always adds. Only while config.umami.url is set does the policy also
-# allow Umami (networkPolicy.umami).
+# All egress is denied while config.umami.url is empty. Only while it is set
+# does the policy allow DNS (networkPolicy.dns.to) and Umami (networkPolicy.umami).
 networkPolicy:
   enabled: false
   # Who may reach the http port. namespaceSelector is required when enabled (a
@@ -234,8 +234,9 @@ networkPolicy:
   # Where DNS lookups go, port 53 over UDP and TCP: a raw list of NetworkPolicy
   # peers. The default is CoreDNS as most distributions label it. Override it
   # where the cluster resolves differently, for example a node local DNS cache.
-  # Helm replaces a list as a whole. An empty list fails the render. This
-  # replaces the namespaceSelector and podSelector keys of earlier versions.
+  # Used only while config.umami.url is set. Helm replaces a list as a whole.
+  # An empty list fails the render. This replaces the namespaceSelector and
+  # podSelector keys of earlier versions.
   dns:
     to:
       - namespaceSelector:
@@ -254,10 +255,6 @@ networkPolicy:
     namespaceSelector: {}
     podSelector: {}
     port: 443
-  # Further rules in NetworkPolicy rule syntax, appended as they are. Any
-  # extraIngress rule makes Ingress a policy type, which this chart already is.
-  extraIngress: []
-  extraEgress: []
 
 resources:
   requests:

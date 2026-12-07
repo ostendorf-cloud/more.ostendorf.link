@@ -71,8 +71,7 @@ are true.
 | `metrics.serviceMonitor.enabled` | Render a `ServiceMonitor` for the port `metrics` and the path `/metrics` | `false` |
 | `metrics.serviceMonitor.interval` | Scrape interval such as `30s`, empty leaves the field out | `""` |
 | `metrics.serviceMonitor.labels` | Extra labels on the `ServiceMonitor`, for example the label the Prometheus selects by | `{}` |
-| `networkPolicy.dns.to` | Peers where DNS runs. The policy always allows DNS to them, an empty list fails the render | kube-dns in `kube-system` |
-| `networkPolicy.extraIngress`, `networkPolicy.extraEgress` | Extra rules appended to the policy | `[]` |
+| `networkPolicy.dns.to` | Peers where DNS runs, allowed only while counting is on, an empty list fails the render | kube-dns in `kube-system` |
 | `networkPolicy.umami` | Egress to Umami, required when counting is on and the policy is enabled | port `443` |
 | `resources` | Requests and limits, no CPU limit | see `values.yaml` |
 | `startupProbe` | Optional startup probe against `/healthz` on the metrics port | disabled |
@@ -125,9 +124,10 @@ helm install more-ostendorf-link oci://ghcr.io/ostendorf-cloud/charts/more-osten
   controller. The namespace selector is required while the policy is on, an empty pod selector
   admits every pod of that namespace.
 
-The `NetworkPolicy` denies all egress except DNS: the `ostendorf-netpol` library always adds the
-DNS rule from `networkPolicy.dns.to`. Only while `config.umami.url` is set does it also allow the
-Umami destination, and `networkPolicy.umami` is then required.
+The `NetworkPolicy` denies all egress while `config.umami.url` is empty. Only while it is set does
+the policy allow DNS to `networkPolicy.dns.to` and the Umami destination, and
+`networkPolicy.umami` is then required. The `ostendorf-netpol` library always adds the DNS rule,
+so the chart removes the egress list again while counting is off.
 
 ## Metrics
 
@@ -165,8 +165,7 @@ Umami destination, and `networkPolicy.umami` is then required.
     chart name. Check `helm template` against the old names before an upgrade, since a changed
     name replaces the object.
   - The pod always carries a `terminationGracePeriodSeconds` of 30.
-  - `networkPolicy.dns` takes `to`, a peer list, instead of two selectors. The policy now always
-    allows DNS, also while counting is off.
+  - `networkPolicy.dns` takes `to`, a peer list, instead of two selectors.
   - `ostendorf-netpol` stays at 0.4.0.
 
 - The admin port is gone, the chart has a metrics port instead. `service.adminPort` (default

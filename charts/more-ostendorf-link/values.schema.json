@@ -271,8 +271,6 @@
           },
           "additionalProperties": false
         },
-        "extraIngress": { "type": "array", "items": { "type": "object" } },
-        "extraEgress": { "type": "array", "items": { "type": "object" } },
         "umami": {
           "type": "object",
           "properties": {

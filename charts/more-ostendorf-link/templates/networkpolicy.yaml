@@ -1,7 +1,8 @@
 {{- /*
 The NetworkPolicy, built on the ostendorf-netpol helpers with the selector labels and the labels of
-ostendorf-govue. The library adds the DNS rule to the egress list itself, from networkPolicy.dns.to,
-so a policy always allows DNS. Egress to Umami renders only while config.umami.url is set.
+ostendorf-govue. The library always adds the DNS rule to the egress list, from networkPolicy.dns.to.
+The page needs DNS only to reach Umami, so while config.umami.url is empty the chart removes the
+egress list from the rendered policy. The Egress policy type stays, which denies all egress.
 */}}
 {{- if .Values.networkPolicy.enabled -}}
 {{- $np := .Values.networkPolicy -}}
@@ -33,7 +34,7 @@ list: it would admit the metrics port from every source.
 Page view counting reports every counted page to Umami from the server, so the egress rule exists
 only while config.umami.url is set. Its destination is networkPolicy.umami, required then: a Umami
 outside the cluster is an address, one inside it is a selector, and this chart cannot derive either
-from the URL. Without the URL the policy holds the DNS rule only.
+from the URL. Without the URL the policy has no egress rule at all.
 */ -}}
 {{- if .Values.config.umami.url -}}
 {{- $umami := $np.umami | default dict -}}
@@ -49,11 +50,16 @@ from the URL. Without the URL the policy holds the DNS rule only.
 {{- end -}}
 {{- $egress = append $egress (include "ostendorf-netpol.egressRule" (dict "to" $to "port" $umami.port) | fromYaml) -}}
 {{- end -}}
-{{ include "ostendorf-netpol.policy" (dict
+{{- $policy := include "ostendorf-netpol.policy" (dict
   "context" .
   "name" (include "ostendorf-govue.fullname" .)
   "labels" (include "ostendorf-govue.labels" . | fromYaml)
   "selectorLabels" (include "ostendorf-govue.selectorLabels" . | fromYaml)
   "egress" $egress
-  "ingress" $ingress) }}
+  "ingress" $ingress) | fromYaml -}}
+{{- /* The library puts DNS first. Without Umami nothing needs DNS, so no egress rule stays. */ -}}
+{{- if not .Values.config.umami.url -}}
+{{- $_ := unset $policy.spec "egress" -}}
+{{- end -}}
+{{ toYaml $policy }}
 {{- end -}}

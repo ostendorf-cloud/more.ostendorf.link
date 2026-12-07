@@ -143,62 +143,31 @@ tests:
             peers. Move the selectors there, for example from: [{namespaceSelector: {matchLabels:
             {kubernetes.io/metadata.name: monitoring}}}].
 
-  - it: renders the DNS rule as the only egress rule by default, so the Egress policy type denies the rest
+  - it: renders no egress rule by default, so the Egress policy type denies all egress
     asserts:
-      - lengthEqual:
+      - notExists:
           path: spec.egress
-          count: 1
-      - equal:
-          path: spec.egress[0].ports
-          value:
-            - protocol: UDP
-              port: 53
-            - protocol: TCP
-              port: 53
       - contains:
           path: spec.policyTypes
           content: Egress
 
-  - it: renders no egress beyond DNS while counting is off, whatever networkPolicy.umami holds
+  - it: renders no egress at all while counting is off, whatever networkPolicy.umami holds
     set:
       networkPolicy:
         umami:
           cidr: 203.0.113.10/32
     asserts:
-      - lengthEqual:
+      - notExists:
           path: spec.egress
-          count: 1
+      - contains:
+          path: spec.policyTypes
+          content: Egress
 
-  - it: appends networkPolicy.extraIngress and networkPolicy.extraEgress
-    set:
-      networkPolicy:
-        extraIngress:
-          - from:
-              - ipBlock:
-                  cidr: 192.0.2.0/24
-            ports:
-              - protocol: TCP
-                port: 8080
-        extraEgress:
-          - to:
-              - ipBlock:
-                  cidr: 198.51.100.0/24
-            ports:
-              - protocol: TCP
-                port: 443
+  - it: keeps the ingress rules while counting is off
     asserts:
       - lengthEqual:
           path: spec.ingress
-          count: 3
-      - equal:
-          path: spec.ingress[2].from[0].ipBlock.cidr
-          value: 192.0.2.0/24
-      - lengthEqual:
-          path: spec.egress
           count: 2
-      - equal:
-          path: spec.egress[1].to[0].ipBlock.cidr
-          value: 198.51.100.0/24
 
   - it: allows DNS egress scoped to kube-dns first, when counting is on
     set:
@@ -229,7 +198,13 @@ tests:
 
   - it: replaces the default DNS peers with networkPolicy.dns.to
     set:
+      config:
+        umami:
+          url: https://umami.example.test
+          websiteId: 0a1b2c3d-0000-4000-8000-000000000001
       networkPolicy:
+        umami:
+          cidr: 203.0.113.10/32
         dns:
           to:
             - podSelector:

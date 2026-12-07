@@ -181,8 +181,8 @@ The group's `constraints.pnpm` equals the pin in `mise.toml`: move both together
 - A test or a `task lint:helm` case that turns a route on sets `trustedProxies`.
 - `ostendorf-netpol` builds the NetworkPolicy. The http port is admitted only from
   `networkPolicy.ingressController`, which needs its namespace selector while the policy is on.
-  The library always adds the DNS egress from `networkPolicy.dns.to`, and the chart adds Umami
-  egress only while `config.umami.url` is set. Everything else is denied.
+  The library always adds the DNS egress, so the chart removes the egress list while
+  `config.umami.url` is empty. With the URL set, egress is DNS and Umami only.
 - There is no admin port. The metrics port, default 9090, is on the container port `metrics` and
   on its own ClusterIP Service `<fullname>-metrics`, which the main Service never carries. It is
   admitted from `networkPolicy.scraper.from` through the `ostendorf-netpol` library chart's
