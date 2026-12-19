@@ -35,7 +35,7 @@ RUN pnpm run build && pnpm run prerender
 # mise.toml's pinned Go patch exactly. Re-resolve with
 # "docker buildx imagetools inspect golang:1.27.4-bookworm" if this patch
 # version ever moves. That command reports the index digest below.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
+FROM golang:1.27.5-bookworm@sha256:d1bc0f00c05a24cd683dedbfc646002be4721ad993f09ea3f3188e55c2bfe319 AS build
 
 WORKDIR /src
 
